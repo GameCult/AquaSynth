@@ -16,7 +16,7 @@ All references are Wikimedia Commons files, with Commons file pages used as the 
 
 ## Tool
 
-`tools/BirdSyrinxGolf` downloads the sources, extracts the loudest 1.2 second window, renders a small grid of graph-native Aqua syrinx candidates, and writes:
+`tools/BirdSyrinxGolf` (now retired and removed) downloaded the sources, extracted the loudest 1.2 second window, rendered a small grid of graph-native Aqua syrinx candidates, and wrote:
 
 - `reference-clip.wav`
 - `candidate-syrinx.wav`

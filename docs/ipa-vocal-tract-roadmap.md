@@ -713,10 +713,10 @@ fricatives, nasals, vowels, or radiation is not strong evidence unless it can
 point to these facts or explicitly say that the required primitive witness is
 missing. The machine is allowed to be ugly; it is not allowed to be mysterious.
 
-`tools/run-ipa-trial-loop.ps1` orchestrates the outer loop with external
-`codex exec` workers. Each round searches accumulated trial memory, asks a
-hypothesis worker to write a batch of candidates, scores those candidates
-through `IpaTrialWorker`, searches the updated store, then asks a science
+`tools/run-ipa-trial-loop.ps1` (retired and removed) orchestrated the outer loop with external
+`codex exec` workers. Each round searched accumulated trial memory, asked a
+hypothesis worker to write a batch of candidates, scored those candidates
+through `IpaTrialWorker`, searched the updated store, then asked a science
 evaluator to judge which hypotheses held up.
 
 The trial shape is five target sets with five phoneme lanes each:

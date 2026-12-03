@@ -8,9 +8,8 @@ C# patch authoring, analysis, and Faust toolchain for AquaSynth. It parses the
 `.aqua` DSL into a serializable patch graph, emits Faust `.dsp`, and owns the
 path from patch intent to generated DSP artifacts.
 
-This repo is the C# bridge for AquaSynth/Vortice-land. Rust remains the reference
-lab; this project is the tool that lets the engine script Faust without dragging
-the AquaSynth-rs crate into the room by the ankle.
+`AquaSynth-rs` is retired and removed. This repo owns all authoring, analysis,
+preset, and Faust compiler behavior directly for AquaSynth/Vortice.
 
 ## Run
 
@@ -75,7 +74,7 @@ published packages.
   advanced layered patches. They are stable references for testing and for
   judging whether the DSL can express useful sound designs cleanly.
 - `SfxrParams`, `PatchScriptScoring`, `AudioAnalyzer`, and `Presets` carry the
-  reusable AquaSynth-rs-side analysis, scoring, SFXR, and preset tools.
+  analysis, scoring, SFXR, and preset tools.
 
 The authoring/test lane can compile Faust-generated C# for easy .NET rendering
 and parity checks:

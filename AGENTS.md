@@ -14,7 +14,6 @@ generation for the AquaSynth/Vortice engine path.
 - `state/map.yaml` is the canonical repo map.
 - `state/spine.yaml` is the rehydration spine for multi-agent synth library work.
 - `state/memory.json` stores durable project taste, doctrine, and decisions.
-- `state/scratch.md` is disposable current-slice working context.
 - `state/evidence.jsonl` stores short lessons that should change future work.
 - `docs/audio-doctrine.md` is the live doctrine for DSP, realtime audio, and
   patch-language design.

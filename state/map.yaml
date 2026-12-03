@@ -8,7 +8,6 @@ surfaces:
   doctrine: docs/audio-doctrine.md
   music_agent_orchestration_lessons: docs/music-agent-orchestration-lessons.md
   memory: state/memory.json
-  scratch: state/scratch.md
   evidence: state/evidence.jsonl
   spine: state/spine.yaml
   solution: AquaSynth.sln
@@ -43,9 +42,6 @@ surfaces:
   zyn_reference_build_script: tools/zyn-reference/build-zyn-reference.ps1
   zyn_pad_reference_renderer: tools/zyn-reference/ZynPadReference.cpp
   zyn_voice_reference_renderer: tools/zyn-reference/ZynVoiceReference.cpp
-  vocal_tract_playground: tools/vocal-tract-playground/index.html
-  tract_graph_renderer: tools/TractGraphRenderer/TractGraphRenderer.csproj
-  bird_syrinx_golf_tool: tools/BirdSyrinxGolf/BirdSyrinxGolf.csproj
   zyn_reference_build_patches: tools/zyn-reference/patches
   zyn_project_fixtures: tests/AquaSynth.Dsl.Tests/Fixtures/ZynAddSubFX/ProjectAuthored
   core_package: AquaSynth.Core 0.1.0-alpha.3
@@ -74,7 +70,6 @@ modules:
   ipa_trial_timeline_facts: src/AquaSynth.Core/PrimitiveTimelineFactExtractor.cs
   ipa_trial_orchestrator: src/AquaSynth.Faust/IpaTrialOrchestrator.cs
   ipa_trial_worker: tools/IpaTrialWorker
-  ipa_trial_external_loop: tools/run-ipa-trial-loop.ps1
   acoustic_graph_missing_pieces_audit: docs/acoustic-graph-missing-pieces-audit.md
   acoustic_graph_proprioception: docs/acoustic-graph-proprioception.md
   pink_trombone_parity_fixtures: src/AquaSynth.Core/PinkTromboneParityFixtures.cs
@@ -104,9 +99,6 @@ modules:
   speech_backpropagation_pipeline_tests: tests/AquaSynth.Dsl.Tests/SpeechBackpropagationPipelineTests.cs
   speech_distributed_training_tests: tests/AquaSynth.Dsl.Tests/SpeechDistributedTrainingTests.cs
   vocal_tract_learning_tests: tests/AquaSynth.Dsl.Tests/VocalTractLearningTests.cs
-  vocal_tract_playground: tools/vocal-tract-playground
-  tract_graph_renderer: tools/TractGraphRenderer
-  bird_syrinx_golf_tool: tools/BirdSyrinxGolf
   sfxr: src/AquaSynth.Core/SfxrParams.cs
   analysis: src/AquaSynth.Core/AudioAnalysis.cs
   mel_cepstral_warp_effect: src/AquaSynth.Core/MelCepstralWarpEffect.cs

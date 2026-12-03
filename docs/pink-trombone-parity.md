@@ -196,7 +196,7 @@ Trombone anatomy:
   and an articulation verdict. The latest utterances are explicitly
   `not-accepted-articulation`; pressure storage/release remains the next live
   cut.
-- `tools/vocal-tract-playground` exposes the same control surface for fast
+- `tools/vocal-tract-playground` (retired and removed) exposed the same control surface for fast
   knob-twiddling through a small WebAudio witness.
 - `PinkTromboneReferenceDeclaresMissingWaveguideAuthority` prevents graph
   coverage from being mistaken for exact PT parity.

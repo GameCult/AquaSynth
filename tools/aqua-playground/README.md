@@ -30,5 +30,5 @@ controls, so their slider panel is empty.
 - `web/`: the page (`index.html`, `app.js`, `ui.js`, `styles.css`).
 
 Serve `dist/` from any static host (`python3 -m http.server`); AudioWorklet needs `localhost` or https.
-The older `tools/vocal-tract-playground` renders server-side through the .NET renderer; this one
+The older `tools/vocal-tract-playground` (now retired and removed) rendered server-side through a .NET renderer; this one
 does not need a server.
