@@ -13,8 +13,8 @@ public static class DingCatalog
     public static DingPatchIdentity Identity(DingInstrument instrument) =>
         new($"dings.{instrument.Id}", $"dings_{instrument.Id.Replace('-', '_')}", 1);
 
-    /// <summary>The play validation gate. The Host is its enforcing owner (every pipe client passes it); the MCP bridge's
-    /// own check in DingService.PlayAsync is a deprecated fail-fast path. Returns the rejection text, or null when valid.</summary>
+    /// <summary>The play validation gate. The Host is its single enforcing owner (every pipe client passes it).
+    /// Returns the rejection text, or null when valid.</summary>
     public static string? PlayRejection(string eventId, string instrumentId, float gain)
     {
         if (!Events.ContainsKey(eventId)) return $"Unknown event '{eventId}'.";

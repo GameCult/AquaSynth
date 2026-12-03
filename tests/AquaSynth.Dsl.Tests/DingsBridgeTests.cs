@@ -32,17 +32,32 @@ public sealed class DingsBridgeTests
     }
 
     [Fact]
-    public async Task DeprecatedBridgeFailFastKeepsItsErrorsAndTextsAgreeWithTheHostGate()
+    public async Task PlayAsyncForwardsPlayRequestsToHostGateAndSurfacesHostRejections()
     {
-        var host = new FakeHostClient();
+        var host = new FakeHostClient { EnforceCatalogGate = true };
         var service = new DingService(host);
 
-        var badEvent = await Assert.ThrowsAsync<ArgumentException>(() => service.PlayAsync("nope", "warm-bell", .5f, CancellationToken.None));
+        var ok = await service.PlayAsync("task.complete", "warm-bell", .65f, CancellationToken.None);
+        Assert.NotNull(ok);
+
+        var badEvent = await Assert.ThrowsAsync<InvalidOperationException>(() => service.PlayAsync("nope", "warm-bell", .5f, CancellationToken.None));
         Assert.Equal(DingCatalog.PlayRejection("nope", "warm-bell", .5f), badEvent.Message);
-        var badInstrument = await Assert.ThrowsAsync<ArgumentException>(() => service.PlayAsync("task.complete", "nope", .5f, CancellationToken.None));
+
+        var badInstrument = await Assert.ThrowsAsync<InvalidOperationException>(() => service.PlayAsync("task.complete", "nope", .5f, CancellationToken.None));
         Assert.Equal(DingCatalog.PlayRejection("task.complete", "nope", .5f), badInstrument.Message);
-        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => service.PlayAsync("task.complete", "warm-bell", 1.5f, CancellationToken.None));
-        Assert.Empty(host.Commands);
+
+        var badGain = await Assert.ThrowsAsync<InvalidOperationException>(() => service.PlayAsync("task.complete", "warm-bell", 1.5f, CancellationToken.None));
+        Assert.Equal(DingCatalog.PlayRejection("task.complete", "warm-bell", 1.5f), badGain.Message);
+
+        var nanGain = await Assert.ThrowsAsync<InvalidOperationException>(() => service.PlayAsync("task.complete", "warm-bell", float.NaN, CancellationToken.None));
+        Assert.Equal(DingCatalog.PlayRejection("task.complete", "warm-bell", float.NaN), nanGain.Message);
+
+        Assert.Equal(5, host.Commands.Count);
+        Assert.All(host.Commands, command =>
+        {
+            Assert.Equal(DingsProtocol.Version, command.Version);
+            Assert.Equal(DingsCommandKind.Play, command.Kind);
+        });
     }
 
     [Fact]
@@ -68,10 +83,16 @@ public sealed class DingsBridgeTests
         public List<DingsCommand> Commands { get; } = [];
         public float Volume { get; set; } = 1;
         public bool Muted { get; set; }
+        public bool EnforceCatalogGate { get; init; }
 
         public Task<DingsResponse> SendAsync(DingsCommand command, CancellationToken cancellationToken)
         {
             Commands.Add(command);
+            if (EnforceCatalogGate && command.Kind == DingsCommandKind.Play &&
+                DingCatalog.PlayRejection(command.EventId, command.InstrumentId, command.Value) is { } rejection)
+            {
+                return Task.FromResult(new DingsResponse(DingsProtocol.Version, false, "rejected", rejection, Volume: Volume, Muted: Muted, HostProcessId: 42));
+            }
             if (command.Kind == DingsCommandKind.SetVolume) Volume = command.Value;
             if (command.Kind == DingsCommandKind.SetMuted) Muted = command.Value >= .5f;
             return Task.FromResult(new DingsResponse(DingsProtocol.Version, true, "ok", Volume: Volume, Muted: Muted, HostProcessId: 42));

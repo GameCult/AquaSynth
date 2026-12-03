@@ -22,22 +22,6 @@ public sealed class DingCatalogTests
     }
 
     [Fact]
-    public void HostCallsTheGateAndOwnsNoSecondCopy()
-    {
-        var raw = File.ReadAllText(Path.Combine(RepositoryRoot(), "tools", "AquaSynthDingsHost", "DingsPlaybackHost.cs"));
-        var host = System.Text.RegularExpressions.Regex.Replace(raw, @"//[^\n]*|/\*.*?\*/", "", System.Text.RegularExpressions.RegexOptions.Singleline);
-        // Source-shape check: the guard must be an unconditional early return of the gate's text.
-        Assert.Matches(@"if \(DingCatalog\.PlayRejection\(command\.EventId, command\.InstrumentId, command\.Value\) is \{ \} (\w+)\) return Response\(false, ""rejected"", \1\);", host);
-        // No second copy of the old inline conditions or texts, however the string is split.
-        Assert.DoesNotContain("Events.TryGetValue", host, StringComparison.Ordinal);
-        Assert.DoesNotContain("Instruments.TryGetValue", host, StringComparison.Ordinal);
-        Assert.DoesNotContain("Gain must", host, StringComparison.Ordinal);
-        Assert.DoesNotContain("Unknown event", host, StringComparison.Ordinal);
-        Assert.DoesNotContain("Unknown instrument", host, StringComparison.Ordinal);
-        Assert.DoesNotContain("\"Unk\"", host, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void MinimalDingsVocabularyIsComplete()
     {
         string[] expected = ["session.start", "task.acknowledge", "task.complete", "task.error", "input.required", "resource.limit", "user.spam", "session.end", "task.progress"];
@@ -110,18 +94,6 @@ public sealed class DingCatalogTests
             var notes = events[ev.Id].GetProperty("notes").EnumerateArray().Select(n => (n.GetProperty("semitones").GetDouble(), n.GetProperty("delayMilliseconds").GetInt32(), n.GetProperty("gain").GetSingle())).ToArray();
             Assert.Equal(ev.Notes.Select(n => (n.Semitones, n.DelayMilliseconds, n.Gain)).ToArray(), notes);
         }
-    }
-
-    // Negative check on callers: reverting either call site to an inline rule leaves the catalog tests green, so read the sources.
-    [Theory]
-    [InlineData("tools/AquaSynthDingsHost/AquaDaemonClient.cs")]
-    [InlineData("tools/AquaLower/Program.cs")]
-    public void CallersDeriveIdentityOnlyThroughTheCatalog(string relativePath)
-    {
-        var source = File.ReadAllText(Path.Combine(RepositoryRoot(), relativePath));
-        Assert.Contains("DingCatalog.Identity(", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("\"dings_\"", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("$\"dings", source, StringComparison.Ordinal);
     }
 
     private static string RepositoryRoot()

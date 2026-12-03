@@ -7,9 +7,7 @@ synth patches. It owns patch graph models, terse patch scripting, SFXR-derived
 patch mapping, analysis/scoring tools, preset catalogs, and Faust source/code
 generation for the AquaSynth/Vortice engine path.
 
-The AquaSynth-rs branch may remain a reference lab and audio renderer. This repo should
-not depend on AquaSynth-rs for reusable authoring, analysis, preset, or Faust
-compiler behavior.
+`AquaSynth-rs` is retired and removed. This repo owns all authoring, analysis, preset, and Faust compiler behavior directly.
 
 ## Persistent State
 
