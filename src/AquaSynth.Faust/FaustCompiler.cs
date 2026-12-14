@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.InteropServices;
 
 using AquaSynth.Dsl;
 
@@ -45,7 +46,7 @@ public static class FaustCompiler
     public static string? FindFaust()
     {
         var path = Environment.GetEnvironmentVariable("PATH") ?? "";
-        var names = OperatingSystem.IsWindows() ? new[] { "faust.exe", "faust" } : ["faust"];
+        var names = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? new[] { "faust.exe", "faust" } : ["faust"];
         foreach (var dir in path.Split(Path.PathSeparator))
         {
             foreach (var name in names)
@@ -147,7 +148,7 @@ public static class FaustCompiler
         string? faustPath = null,
         CancellationToken cancellationToken = default)
     {
-        var output = OperatingSystem.IsWindows() ? "NUL" : "/dev/null";
+        var output = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "NUL" : "/dev/null";
         return await CompileAsync(source, new FaustCompileOptions(FaustTargetLanguage.Cpp, output), faustPath, cancellationToken);
     }
 
@@ -294,17 +295,55 @@ public static class FaustCompiler
         var stderr = process.StandardError.ReadToEndAsync();
         try
         {
+#if NETSTANDARD2_1
+            await WaitForProcessExitAsync(process, cancellationToken);
+#else
             await process.WaitForExitAsync(cancellationToken);
+#endif
         }
         catch (OperationCanceledException) when (!process.HasExited)
         {
+#if NETSTANDARD2_1
+            process.Kill();
+            await WaitForProcessExitAsync(process, CancellationToken.None);
+#else
             process.Kill(entireProcessTree: true);
             await process.WaitForExitAsync(CancellationToken.None);
+#endif
             throw;
         }
 
         return (process.ExitCode, await stdout, await stderr);
     }
+
+#if NETSTANDARD2_1
+    private static async Task WaitForProcessExitAsync(Process process, CancellationToken cancellationToken)
+    {
+        if (process.HasExited)
+        {
+            return;
+        }
+
+        var tcs = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        process.EnableRaisingEvents = true;
+        void OnExited(object? sender, EventArgs args) => tcs.TrySetResult(null);
+        process.Exited += OnExited;
+        try
+        {
+            if (process.HasExited)
+            {
+                return;
+            }
+
+            using var registration = cancellationToken.Register(static state => ((TaskCompletionSource<object?>)state!).TrySetCanceled(), tcs);
+            await tcs.Task.ConfigureAwait(false);
+        }
+        finally
+        {
+            process.Exited -= OnExited;
+        }
+    }
+#endif
 
     private static IReadOnlyDictionary<string, string> DotnetRenderEnvironment(string tempDir)
     {

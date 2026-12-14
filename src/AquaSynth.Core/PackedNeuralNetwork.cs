@@ -366,8 +366,8 @@ public sealed class PackedNeuralNetwork
         {
             for (var index = 0; index < WeightBuffers.Length; index++)
             {
-                Array.Clear(WeightBuffers[index]);
-                Array.Clear(BiasBuffers[index]);
+                Array.Clear(WeightBuffers[index], 0, WeightBuffers[index].Length);
+                Array.Clear(BiasBuffers[index], 0, BiasBuffers[index].Length);
             }
         }
 

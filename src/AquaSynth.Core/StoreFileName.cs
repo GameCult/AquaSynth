@@ -25,7 +25,7 @@ public static class StoreFileName
 
     public static string From(string id)
     {
-        ArgumentNullException.ThrowIfNull(id);
+        NetStandard21Compat.ThrowIfNull(id, nameof(id));
         if (id.Length == 0 || id.All(c => c == '.'))
         {
             throw new ArgumentException($"Id '{id}' cannot name a store file.", nameof(id));
@@ -49,7 +49,7 @@ public static class StoreFileName
             safe = "_" + safe;
         }
 
-        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(id)))[..HashLength].ToLowerInvariant();
+        var hash = NetStandard21Compat.Sha256Hex(id, lowerCase: true)[..HashLength];
         return $"{safe}-{hash}";
     }
 
@@ -58,7 +58,7 @@ public static class StoreFileName
 
     private static bool IsFixedPoint(string id, string safe)
     {
-        if (safe != id || id.EndsWith('.') || id.Any(char.IsAsciiLetterUpper) || IsDeviceStem(id) || EndsWithHashShape(id))
+        if (safe != id || id.EndsWith('.') || id.Any(NetStandard21Compat.IsAsciiLetterUpper) || IsDeviceStem(id) || EndsWithHashShape(id))
         {
             return false;
         }
@@ -77,7 +77,7 @@ public static class StoreFileName
                 || stem.Equals("prn", StringComparison.OrdinalIgnoreCase)
                 || stem.Equals("aux", StringComparison.OrdinalIgnoreCase)
                 || stem.Equals("nul", StringComparison.OrdinalIgnoreCase),
-            4 => char.IsAsciiDigit(stem[3])
+            4 => NetStandard21Compat.IsAsciiDigit(stem[3])
                 && (stem.StartsWith("com", StringComparison.OrdinalIgnoreCase) || stem.StartsWith("lpt", StringComparison.OrdinalIgnoreCase)),
             _ => false,
         };

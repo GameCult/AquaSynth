@@ -116,7 +116,7 @@ public static class IpaTrialOrchestrator
         IpaTrialOrchestrationOptions? options = null,
         CancellationToken cancellationToken = default)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(artifactRoot);
+        NetStandard21Compat.ThrowIfNullOrWhiteSpace(artifactRoot, nameof(artifactRoot));
         options ??= new IpaTrialOrchestrationOptions();
         trialSets ??= DefaultFiveSeedTrialSets;
         if (trialSets.Count == 0)
@@ -210,7 +210,7 @@ public static class IpaTrialOrchestrator
                     artifacts.Add(Artifact("comparison-report", Path.Combine(candidateDir, "comparison.txt")));
                 }
 
-                var latency = Stopwatch.GetElapsedTime(startedStamp).TotalMilliseconds;
+                var latency = NetStandard21Compat.GetElapsedTime(startedStamp).TotalMilliseconds;
                 results.Add(new IpaTrialResult(
                     $"{targetSet.Id}:{candidate.Id}",
                     options.BatchId,
@@ -267,8 +267,8 @@ public static class IpaTrialOrchestrator
         IpaTrialOrchestrationOptions? options = null,
         CancellationToken cancellationToken = default)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(artifactRoot);
-        ArgumentNullException.ThrowIfNull(candidates);
+        NetStandard21Compat.ThrowIfNullOrWhiteSpace(artifactRoot, nameof(artifactRoot));
+        NetStandard21Compat.ThrowIfNull(candidates, nameof(candidates));
         options ??= new IpaTrialOrchestrationOptions(BatchId: "ipa-agent-candidate-trials");
         targetSets ??= DefaultFiveSeedTrialSets;
         if (candidates.Count == 0)
@@ -369,7 +369,7 @@ public static class IpaTrialOrchestrator
                 artifacts.Add(Artifact("comparison-report", comparisonPath));
             }
 
-            var latency = Stopwatch.GetElapsedTime(startedStamp).TotalMilliseconds;
+            var latency = NetStandard21Compat.GetElapsedTime(startedStamp).TotalMilliseconds;
             results.Add(new IpaTrialResult(
                 $"{options.BatchId}:{mapped.set.Id}:{safeCandidateId}",
                 options.BatchId,
@@ -536,10 +536,11 @@ public static class IpaTrialOrchestrator
     }
 
     private static HashSet<string> DescriptorTokens(string descriptor) =>
-        descriptor
-            .ToLowerInvariant()
-            .Replace('-', '_')
-            .Split(['_', ',', '+', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        NetStandard21Compat.SplitTrimmed(
+                descriptor
+                    .ToLowerInvariant()
+                    .Replace('-', '_'),
+                '_', ',', '+', ' ')
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     private static string Verdict(AudioComparison comparison)
@@ -583,8 +584,7 @@ public static class IpaTrialOrchestrator
     private static string Sha256(string path)
     {
         using var stream = File.OpenRead(path);
-        var hash = SHA256.HashData(stream);
-        return "sha256:" + Convert.ToHexString(hash).ToLowerInvariant();
+        return "sha256:" + NetStandard21Compat.Sha256Hex(stream, lowerCase: true);
     }
 
     private static async Task WriteComparisonReportAsync(

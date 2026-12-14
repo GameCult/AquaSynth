@@ -73,8 +73,16 @@ ordinary patch controls move through the compiled DSP parameter API.
   permits it.
 - A bundled Faust compiler belongs in an AquaSynth toolchain package or
   installer lane, not as an accidental dependency of the core DSL package.
-- Consumer runtimes should normally bundle compiled DSP artifacts plus manifests,
-  not the compiler itself, unless live user patch authoring is a product feature.
+- Consumer runtimes may bundle compiled DSP artifacts plus manifests, or stage
+  `libfaust` (`faust.dll` / `libfaust.so`) plus `share/faust/*.lib` alongside
+  `.aqua` patches when runtime patch compilation or live patch authoring is a
+  product feature. Under operator ruling
+  `aetheria-teardown:ruling:cut-t9-aquasynth-native-faust-dispatch`, Aetheria
+  ships `.aqua` patches plus `faust.dll` (`libfaust.so`) and `share/faust/*.lib`
+  so patches compile at runtime onto native Faust DSP through AquaSynth while
+  strictly preserving the off-audio-thread compilation invariant above
+  (background workers compile `.aqua` -> native DSP and hot-swap atomically;
+  live controls write directly to UI zones).
 
 Current API foothold: `AquaSynthPatchCompiler` is the host-facing live compiler
 surface. It owns lazy `libfaust` loading through AquaSynth, compiles `.aqua`

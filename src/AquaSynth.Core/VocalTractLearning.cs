@@ -174,14 +174,14 @@ public sealed class VocalTractNeuralMapper
             throw new ArgumentException($"semantic embedding must have {SemanticEmbeddingSize} values", nameof(semanticEmbedding));
         }
 
-        Array.Clear(input);
+        Array.Clear(input, 0, input.Length);
         var offset = 0;
-        offset = OneHot(input, offset, (int)phoneticEvent.Features.Manner, Enum.GetValues<PhoneticManner>().Length);
-        offset = OneHot(input, offset, (int)phoneticEvent.Features.Place, Enum.GetValues<PhoneticPlace>().Length);
-        offset = OneHot(input, offset, (int)phoneticEvent.Features.Phonation, Enum.GetValues<Phonation>().Length);
-        offset = OneHot(input, offset, (int)phoneticEvent.Features.Airstream, Enum.GetValues<AirstreamMechanism>().Length);
-        offset = OneHot(input, offset, (int)phoneticEvent.Features.Height, Enum.GetValues<VowelHeight>().Length);
-        offset = OneHot(input, offset, (int)phoneticEvent.Features.Backness, Enum.GetValues<VowelBackness>().Length);
+        offset = OneHot(input, offset, (int)phoneticEvent.Features.Manner, Enum.GetValues(typeof(PhoneticManner)).Length);
+        offset = OneHot(input, offset, (int)phoneticEvent.Features.Place, Enum.GetValues(typeof(PhoneticPlace)).Length);
+        offset = OneHot(input, offset, (int)phoneticEvent.Features.Phonation, Enum.GetValues(typeof(Phonation)).Length);
+        offset = OneHot(input, offset, (int)phoneticEvent.Features.Airstream, Enum.GetValues(typeof(AirstreamMechanism)).Length);
+        offset = OneHot(input, offset, (int)phoneticEvent.Features.Height, Enum.GetValues(typeof(VowelHeight)).Length);
+        offset = OneHot(input, offset, (int)phoneticEvent.Features.Backness, Enum.GetValues(typeof(VowelBackness)).Length);
         input[offset++] = phoneticEvent.Features.Rounded ? 1 : 0;
         input[offset++] = phoneticEvent.Features.Long ? 1 : 0;
         input[offset++] = phoneticEvent.Features.Nasalized ? 1 : 0;

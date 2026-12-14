@@ -322,7 +322,7 @@ public static class SpeechDistributedTrainingCoordinator
             var request = requests[index];
             if (request.CandidateControlVector.Length != request.ReferenceControlVector.Length)
             {
-                var latency = Stopwatch.GetElapsedTime(startedStamp).TotalMilliseconds;
+                var latency = NetStandard21Compat.GetElapsedTime(startedStamp).TotalMilliseconds;
                 results[index] = new SpeechRenderResult(
                     $"{request.RequestId}:failed",
                     request.RequestId,
@@ -358,7 +358,7 @@ public static class SpeechDistributedTrainingCoordinator
             }
 
             loss /= gradient.Length;
-            var scoreLatency = Stopwatch.GetElapsedTime(startedStamp).TotalMilliseconds;
+            var scoreLatency = NetStandard21Compat.GetElapsedTime(startedStamp).TotalMilliseconds;
             results[index] = new SpeechRenderResult(
                 $"{request.RequestId}:score",
                 request.RequestId,

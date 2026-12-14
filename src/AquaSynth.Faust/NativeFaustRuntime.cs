@@ -80,13 +80,13 @@ public sealed class AquaSynthCompiledPatch : IDisposable
 
     public AquaSynthStreamingPatch CreateStreamingPatch()
     {
-        ObjectDisposedException.ThrowIf(disposed, this);
+        NetStandard21Compat.ThrowIfDisposed(disposed, this);
         return new AquaSynthStreamingPatch(toolchain, factory, Manifest);
     }
 
     public float[] Render(IReadOnlyDictionary<string, float>? controls, float gain = 1.0f)
     {
-        ObjectDisposedException.ThrowIf(disposed, this);
+        NetStandard21Compat.ThrowIfDisposed(disposed, this);
         var dsp = toolchain.CreateInstance(factory);
         try
         {
@@ -201,13 +201,49 @@ public sealed class AquaSynthStreamingPatch : IDisposable
 
     public void SetControls(IReadOnlyDictionary<string, float> controls)
     {
-        ObjectDisposedException.ThrowIf(disposed, this);
+        NetStandard21Compat.ThrowIfDisposed(disposed, this);
         toolchain.SetControls(dsp, controls, controlZones);
+    }
+
+    public void Reset()
+    {
+        NetStandard21Compat.ThrowIfDisposed(disposed, this);
+        toolchain.InitInstance(dsp, Manifest.SampleRate);
+    }
+
+    public bool TryGetControlZone(string path, out IntPtr zone)
+    {
+        NetStandard21Compat.ThrowIfDisposed(disposed, this);
+        if (string.IsNullOrEmpty(path))
+        {
+            zone = IntPtr.Zero;
+            return false;
+        }
+
+        if (controlZones.TryGetValue(path, out zone) ||
+            controlZones.TryGetValue(path.TrimStart('/'), out zone))
+        {
+            return zone != IntPtr.Zero;
+        }
+
+        zone = IntPtr.Zero;
+        return false;
+    }
+
+    public void SetControlDirect(IntPtr zone, float value)
+    {
+        NetStandard21Compat.ThrowIfDisposed(disposed, this);
+        if (zone == IntPtr.Zero)
+        {
+            throw new ArgumentException("Faust control zone pointer must be non-zero.", nameof(zone));
+        }
+
+        Marshal.WriteInt32(zone, BitConverter.SingleToInt32Bits(value));
     }
 
     public float ReadProbe(string path)
     {
-        ObjectDisposedException.ThrowIf(disposed, this);
+        NetStandard21Compat.ThrowIfDisposed(disposed, this);
         if (!probeZones.TryGetValue(path, out var zone) &&
             !probeZones.TryGetValue(path.TrimStart('/'), out zone))
         {
@@ -221,7 +257,7 @@ public sealed class AquaSynthStreamingPatch : IDisposable
 
     public IReadOnlyDictionary<string, float> SnapshotProbes()
     {
-        ObjectDisposedException.ThrowIf(disposed, this);
+        NetStandard21Compat.ThrowIfDisposed(disposed, this);
         return probeZones
             .OrderBy(pair => pair.Key, StringComparer.Ordinal)
             .ToDictionary(pair => pair.Key, pair =>
@@ -234,7 +270,7 @@ public sealed class AquaSynthStreamingPatch : IDisposable
 
     public void ProcessBlock(int frameCount, IntPtr inputChannelPointers, IntPtr outputChannelPointers, IReadOnlyDictionary<string, float>? controls = null)
     {
-        ObjectDisposedException.ThrowIf(disposed, this);
+        NetStandard21Compat.ThrowIfDisposed(disposed, this);
         if (frameCount <= 0)
         {
             return;
@@ -250,7 +286,7 @@ public sealed class AquaSynthStreamingPatch : IDisposable
 
     public void ProcessBlock(float[][] inputs, float[][] outputs, int frameCount, IReadOnlyDictionary<string, float>? controls = null)
     {
-        ObjectDisposedException.ThrowIf(disposed, this);
+        NetStandard21Compat.ThrowIfDisposed(disposed, this);
         if (frameCount <= 0)
         {
             return;
@@ -361,7 +397,7 @@ public sealed class AquaSynthPatchCompiler : IDisposable
 
     public bool TryCompileScript(AquaSynthCompileIdentity identity, out AquaSynthCompiledPatch? patch, out string? error)
     {
-        ObjectDisposedException.ThrowIf(disposed, this);
+        NetStandard21Compat.ThrowIfDisposed(disposed, this);
         patch = null;
         if (!EnsureCompiler(out error))
         {
@@ -388,7 +424,7 @@ public sealed class AquaSynthPatchCompiler : IDisposable
         out AquaSynthCompiledPatch? patch,
         out string? error)
     {
-        ObjectDisposedException.ThrowIf(disposed, this);
+        NetStandard21Compat.ThrowIfDisposed(disposed, this);
         patch = null;
         if (!EnsureCompiler(out error))
         {
@@ -508,7 +544,7 @@ public sealed class AquaSynthNativeCompiler : IDisposable
 
     public AquaSynthCompiledPatch CompileScript(AquaSynthCompileIdentity identity)
     {
-        ObjectDisposedException.ThrowIf(disposed, this);
+        NetStandard21Compat.ThrowIfDisposed(disposed, this);
         var patch = PatchScript.Parse(identity.Script);
         var faustName = SafeFaustName(identity.FaustName);
         var export = FaustEmitter.Emit(patch, new FaustExportOptions(faustName, SampleRate: options.SampleRate));
@@ -525,7 +561,7 @@ public sealed class AquaSynthNativeCompiler : IDisposable
         string? dspSourcePath = null,
         ControlSurfaceCatalog? controlSurfaceCatalog = null)
     {
-        ObjectDisposedException.ThrowIf(disposed, this);
+        NetStandard21Compat.ThrowIfDisposed(disposed, this);
         var stopwatch = Stopwatch.StartNew();
         using var args = new NativeStringArray(["-I", toolchain.SharePath, "-single", "-ftz", "2", "-vec", "-lv", "1"]);
         using var nativeName = new NativeUtf8String(faustName);
@@ -593,11 +629,8 @@ public sealed class AquaSynthNativeCompiler : IDisposable
         }
     }
 
-    public static string CompileKey(AquaSynthCompileIdentity identity)
-    {
-        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes($"{identity.Revision}\n{identity.FaustName}\n{identity.Script}"));
-        return Convert.ToHexString(bytes);
-    }
+    public static string CompileKey(AquaSynthCompileIdentity identity) =>
+        NetStandard21Compat.Sha256Hex($"{identity.Revision}\n{identity.FaustName}\n{identity.Script}");
 
     public static string SafeFaustName(string value)
     {
@@ -644,20 +677,21 @@ public static class AquaSynthFaustToolchain
     public const string LibraryOverrideVariable = "AQUASYNTH_FAUST_LIBRARY";
 
     public static string[] LibraryFileNames =>
-        OperatingSystem.IsWindows() ? ["libfaust.dll", "faust.dll"]
-        : OperatingSystem.IsMacOS() ? ["libfaust.dylib"]
+        RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? ["libfaust.dll", "faust.dll"]
+        : RuntimeInformation.IsOSPlatform(OSPlatform.OSX) ? ["libfaust.dylib"]
         : ["libfaust.so"];
 
     public static string? Find(string? preferredHome = null)
     {
+        var isWindows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
         var candidates = new[]
         {
             preferredHome,
             Environment.GetEnvironmentVariable("AQUASYNTH_FAUST_HOME"),
             Environment.GetEnvironmentVariable("AQUARIUM_FAUST_HOME"),
             Path.Combine(AppContext.BaseDirectory, "Tools", "Faust"),
-            OperatingSystem.IsWindows() ? @"C:\Program Files\Faust" : "/usr/local",
-            OperatingSystem.IsWindows() ? null : "/usr"
+            isWindows ? @"C:\Program Files\Faust" : "/usr/local",
+            isWindows ? null : "/usr"
         };
 
         foreach (var candidate in candidates)
@@ -782,8 +816,8 @@ internal sealed class FaustNativeToolchain : IDisposable
 
         try
         {
-            var library = NativeLibrary.Load(dllPath);
-            var getVersion = Marshal.GetDelegateForFunctionPointer<GetVersion>(NativeLibrary.GetExport(library, "getCLibFaustVersion"));
+            var library = NativeLibraryCompat.Load(dllPath);
+            var getVersion = Marshal.GetDelegateForFunctionPointer<GetVersion>(NativeLibraryCompat.GetExport(library, "getCLibFaustVersion"));
             var version = Marshal.PtrToStringUTF8(getVersion()) ?? "unknown";
             toolchain = new FaustNativeToolchain(library, home, version, Path.Combine(home, "share", "faust"));
             return true;
@@ -868,14 +902,14 @@ internal sealed class FaustNativeToolchain : IDisposable
         }
 
         stopFactories();
-        NativeLibrary.Free(library);
+        NativeLibraryCompat.Free(library);
         disposed = true;
     }
 
     private T Export<T>(string name)
         where T : Delegate
     {
-        return Marshal.GetDelegateForFunctionPointer<T>(NativeLibrary.GetExport(library, name));
+        return Marshal.GetDelegateForFunctionPointer<T>(NativeLibraryCompat.GetExport(library, name));
     }
 
     private FaustUiZoneMap BuildUiZoneMap(IntPtr dsp)
@@ -1023,11 +1057,170 @@ internal sealed class FaustNativeToolchain : IDisposable
     private static void NoDeclare(IntPtr ui, IntPtr zone, IntPtr key, IntPtr value) { }
 }
 
+internal static class NativeLibraryCompat
+{
+    public static IntPtr Load(string libraryPath)
+    {
+#if NETSTANDARD2_1
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+        {
+            const uint LoadWithAlteredSearchPath = 0x00000008;
+            var handle = LoadLibraryExW(libraryPath, IntPtr.Zero, LoadWithAlteredSearchPath);
+            if (handle == IntPtr.Zero)
+            {
+                handle = LoadLibraryExW(libraryPath, IntPtr.Zero, 0);
+            }
+
+            if (handle == IntPtr.Zero)
+            {
+                throw new DllNotFoundException($"Failed to load native library '{libraryPath}' (Win32 error {Marshal.GetLastWin32Error()}).");
+            }
+
+            return handle;
+        }
+
+        const int RtldNow = 2;
+        var posixHandle = DlOpen(libraryPath, RtldNow);
+        if (posixHandle == IntPtr.Zero)
+        {
+            var message = DlError();
+            throw new DllNotFoundException($"Failed to load native library '{libraryPath}': {message ?? "unknown dlopen error"}.");
+        }
+
+        return posixHandle;
+#else
+        return NativeLibrary.Load(libraryPath);
+#endif
+    }
+
+    public static IntPtr GetExport(IntPtr handle, string name)
+    {
+#if NETSTANDARD2_1
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+        {
+            var export = GetProcAddress(handle, name);
+            if (export == IntPtr.Zero)
+            {
+                throw new EntryPointNotFoundException($"Native export '{name}' was not found (Win32 error {Marshal.GetLastWin32Error()}).");
+            }
+
+            return export;
+        }
+
+        var posixExport = DlSym(handle, name);
+        if (posixExport == IntPtr.Zero)
+        {
+            var message = DlError();
+            throw new EntryPointNotFoundException($"Native export '{name}' was not found: {message ?? "unknown dlsym error"}.");
+        }
+
+        return posixExport;
+#else
+        return NativeLibrary.GetExport(handle, name);
+#endif
+    }
+
+    public static void Free(IntPtr handle)
+    {
+        if (handle == IntPtr.Zero)
+        {
+            return;
+        }
+
+#if NETSTANDARD2_1
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+        {
+            _ = FreeLibrary(handle);
+        }
+        else
+        {
+            _ = DlClose(handle);
+        }
+#else
+        NativeLibrary.Free(handle);
+#endif
+    }
+
+#if NETSTANDARD2_1
+    [DllImport("kernel32.dll", EntryPoint = "LoadLibraryExW", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+    private static extern IntPtr LoadLibraryExW(string lpLibFileName, IntPtr hFile, uint dwFlags);
+
+    [DllImport("kernel32.dll", EntryPoint = "GetProcAddress", CharSet = CharSet.Ansi, ExactSpelling = true, SetLastError = true)]
+    private static extern IntPtr GetProcAddress(IntPtr hModule, string lpProcName);
+
+    [DllImport("kernel32.dll", EntryPoint = "FreeLibrary", ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool FreeLibrary(IntPtr hLibModule);
+
+    [DllImport("libdl.so.2", EntryPoint = "dlopen")]
+    private static extern IntPtr DlOpenLinux2(string filename, int flags);
+
+    [DllImport("libdl.so.2", EntryPoint = "dlsym")]
+    private static extern IntPtr DlSymLinux2(IntPtr handle, string symbol);
+
+    [DllImport("libdl.so.2", EntryPoint = "dlclose")]
+    private static extern int DlCloseLinux2(IntPtr handle);
+
+    [DllImport("libdl.so.2", EntryPoint = "dlerror")]
+    private static extern IntPtr DlErrorLinux2();
+
+    [DllImport("libdl", EntryPoint = "dlopen")]
+    private static extern IntPtr DlOpenFallback(string filename, int flags);
+
+    [DllImport("libdl", EntryPoint = "dlsym")]
+    private static extern IntPtr DlSymFallback(IntPtr handle, string symbol);
+
+    [DllImport("libdl", EntryPoint = "dlclose")]
+    private static extern int DlCloseFallback(IntPtr handle);
+
+    [DllImport("libdl", EntryPoint = "dlerror")]
+    private static extern IntPtr DlErrorFallback();
+
+    private static bool useLibDlFallback;
+
+    private static IntPtr DlOpen(string filename, int flags)
+    {
+        if (!useLibDlFallback)
+        {
+            try
+            {
+                return DlOpenLinux2(filename, flags);
+            }
+            catch (DllNotFoundException)
+            {
+                useLibDlFallback = true;
+            }
+        }
+
+        return DlOpenFallback(filename, flags);
+    }
+
+    private static IntPtr DlSym(IntPtr handle, string symbol) =>
+        useLibDlFallback ? DlSymFallback(handle, symbol) : DlSymLinux2(handle, symbol);
+
+    private static int DlClose(IntPtr handle) =>
+        useLibDlFallback ? DlCloseFallback(handle) : DlCloseLinux2(handle);
+
+    private static string? DlError()
+    {
+        var ptr = useLibDlFallback ? DlErrorFallback() : DlErrorLinux2();
+        return ptr == IntPtr.Zero ? null : Marshal.PtrToStringUTF8(ptr);
+    }
+#endif
+}
+
 internal sealed class NativeUtf8String : IDisposable
 {
     public NativeUtf8String(string value)
     {
+#if NETSTANDARD2_1
+        var bytes = Encoding.UTF8.GetBytes(value);
+        Pointer = Marshal.AllocCoTaskMem(bytes.Length + 1);
+        Marshal.Copy(bytes, 0, Pointer, bytes.Length);
+        Marshal.WriteByte(Pointer, bytes.Length, 0);
+#else
         Pointer = Marshal.StringToCoTaskMemUTF8(value);
+#endif
     }
 
     public IntPtr Pointer { get; }
@@ -1059,7 +1252,7 @@ public sealed class AquaSynthRenderSession : IDisposable
 
     public bool TryCompileScript(AquaSynthCompileIdentity identity, out AquaSynthCompiledPatch? patch, out string? error)
     {
-        ObjectDisposedException.ThrowIf(disposed, this);
+        NetStandard21Compat.ThrowIfDisposed(disposed, this);
         return compiler.TryCompileScript(identity, out patch, out error);
     }
 

@@ -468,12 +468,12 @@ public sealed class AudioAnalyzer
         return sum / Math.Max(1, samples.Length);
     }
 
-    private static float Hann(int index, int size) => size <= 1 ? 1 : 0.5f - 0.5f * MathF.Cos(MathF.Tau * index / (size - 1));
+    private static float Hann(int index, int size) => size <= 1 ? 1 : 0.5f - 0.5f * MathF.Cos(NetStandard21Compat.MathFTau * index / (size - 1));
     private static float HzToMel(float hz) => 2595 * MathF.Log10(1 + hz / 700);
     private static float MelToHz(float mel) => 700 * (MathF.Pow(10, mel / 2595) - 1);
     private static float SafeRatio(float candidate, float reference) => candidate / Math.Max(float.Epsilon, reference);
     private static float RatioDistance(float ratio) => MathF.Abs(MathF.Log(Math.Max(float.Epsilon, ratio)));
-    private static int NextPowerOfTwo(int value) => 1 << (int)MathF.Ceiling(MathF.Log2(value));
+    private static int NextPowerOfTwo(int value) => 1 << (int)MathF.Ceiling(NetStandard21Compat.Log2(value));
 
     private sealed record ArticulationFrameSet(
         float[] Envelope,

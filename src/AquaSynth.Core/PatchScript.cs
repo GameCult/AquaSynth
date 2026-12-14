@@ -1813,10 +1813,11 @@ public static class PatchScript
         }
 
         private static HashSet<string> DescriptorTokens(string descriptor) =>
-            descriptor
-                .ToLowerInvariant()
-                .Replace('-', '_')
-                .Split(['_', ',', '+', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            NetStandard21Compat.SplitTrimmed(
+                    descriptor
+                        .ToLowerInvariant()
+                        .Replace('-', '_'),
+                    '_', ',', '+', ' ')
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         // A shut velum is opening 0: the port area is linear in the opening (opening * coupling * NasalTractAreas maximum), so 0.01 would
@@ -2032,7 +2033,7 @@ public static class PatchScript
             }
             if (TryGetAny(fields, ["use", "u"], out var templateName))
             {
-                foreach (var name in templateName.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                foreach (var name in NetStandard21Compat.SplitTrimmed(templateName, ','))
                 {
                     if (!_templates.TryGetValue(name, out var template))
                     {
@@ -3532,7 +3533,7 @@ public static class PatchScript
         }
 
         private static List<OperatorNode> ParseOperatorNodes(string value, int line) =>
-            value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            NetStandard21Compat.SplitTrimmed(value, ',')
                 .Select(part =>
                 {
                     var pieces = part.Split(':');
@@ -3552,7 +3553,7 @@ public static class PatchScript
                 .ToList();
 
         private static List<OperatorEdge> ParseOperatorEdges(string value, int line) =>
-            value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            NetStandard21Compat.SplitTrimmed(value, ',')
                 .Select(part =>
                 {
                     var pieces = part.Split(':');
@@ -3575,7 +3576,7 @@ public static class PatchScript
                 .ToList();
 
         private static List<int> ParseOperatorIds(string value, int line) =>
-            value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            NetStandard21Compat.SplitTrimmed(value, ',')
                 .Select(part => ParseInt(part, line))
                 .ToList();
 
@@ -3610,7 +3611,7 @@ public static class PatchScript
         {
             if (string.IsNullOrWhiteSpace(value)) return [];
 
-            return value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            return NetStandard21Compat.SplitTrimmed(value, ',')
                 .Select(part =>
                 {
                     var pieces = part.Split(':', 2);
@@ -3870,7 +3871,7 @@ public static class PatchScript
 
         private static PadHarmonicProfile ParsePadHarmonicProfile(string value, int line)
         {
-            var pieces = value.Split(':', StringSplitOptions.TrimEntries);
+            var pieces = NetStandard21Compat.SplitTrimmedKeepEmpty(value, ':');
             if (pieces.Length != 12)
             {
                 throw new PatchScriptException(line, "PAD harmonic profile needs 12 colon-separated fields");
@@ -3893,7 +3894,7 @@ public static class PatchScript
 
         private static PadHarmonicPosition ParsePadHarmonicPosition(string value, int line)
         {
-            var pieces = value.Split(':', StringSplitOptions.TrimEntries);
+            var pieces = NetStandard21Compat.SplitTrimmedKeepEmpty(value, ':');
             if (pieces.Length != 4)
             {
                 throw new PatchScriptException(line, "PAD harmonic position needs 4 colon-separated fields");
@@ -4053,7 +4054,7 @@ public static class PatchScript
 
         private static IReadOnlyList<RateLevelCurve> ParseCurveList(string value, int line)
         {
-            var parts = value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var parts = NetStandard21Compat.SplitTrimmed(value, ',');
             if (parts.Length == 0)
             {
                 throw new PatchScriptException(line, "curves list cannot be empty");
@@ -4072,7 +4073,7 @@ public static class PatchScript
 
         private static IReadOnlyList<float> ParseFloatList(string value, int line, string fieldName)
         {
-            var parts = value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var parts = NetStandard21Compat.SplitTrimmed(value, ',');
             if (parts.Length == 0)
             {
                 throw new PatchScriptException(line, $"{fieldName} list cannot be empty");
@@ -4173,16 +4174,16 @@ public static class PatchScript
         private static IReadOnlyList<SongSectionSpec> ParseSongSections(string text, float unitScale, int line)
         {
             var sections = new List<SongSectionSpec>();
-            foreach (var rawToken in text.Split([',', '|'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            foreach (var rawToken in NetStandard21Compat.SplitTrimmed(text, ',', '|'))
             {
                 var token = rawToken.Replace("..", "-", StringComparison.Ordinal);
-                var parts = token.Split(':', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                var parts = NetStandard21Compat.SplitTrimmed(token, ':');
                 if (parts.Length < 2 || parts.Length > 4)
                 {
                     throw new PatchScriptException(line, $"song_form section `{rawToken}` must be name:start-end[:high[:low]]");
                 }
 
-                var range = parts[1].Split('-', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                var range = NetStandard21Compat.SplitTrimmed(parts[1], '-');
                 if (range.Length != 2)
                 {
                     throw new PatchScriptException(line, $"song_form section `{rawToken}` must use a start-end range");
@@ -4567,7 +4568,7 @@ public static class PatchScript
     private static IReadOnlyList<string> ParseNameList(string value) =>
         string.IsNullOrWhiteSpace(value)
             ? Array.Empty<string>()
-            : value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            : NetStandard21Compat.SplitTrimmed(value, ',');
 
     private static Dictionary<string, string> SyntheticFields(params (string Key, string Value)[] fields) =>
         fields.ToDictionary(field => field.Key, field => field.Value, StringComparer.OrdinalIgnoreCase);
@@ -4626,7 +4627,7 @@ public static class PatchScript
     {
         var compact = pattern.Replace("\"", "", StringComparison.Ordinal).Replace("'", "", StringComparison.Ordinal);
         var values = new List<float>();
-        foreach (var token in compact.Split([',', ' ', '|'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (var token in NetStandard21Compat.SplitTrimmed(compact, ',', ' ', '|'))
         {
             foreach (var character in token)
             {
@@ -4677,22 +4678,21 @@ public static class PatchScript
     };
 
     private static IReadOnlyList<float> ParseLooseFloatList(string value, int line) =>
-        value.Split([',', '|'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        NetStandard21Compat.SplitTrimmed(value, ',', '|')
             .Select(item => ParseFloat(item, line))
             .ToArray();
 
     private static IReadOnlyList<int> ParseLooseIntList(string value, int line) =>
-        value.Split([',', '|', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        NetStandard21Compat.SplitTrimmed(value, ',', '|', ' ')
             .Select(item => ParseInt(item, line))
             .ToArray();
 
     private static IReadOnlyList<ControlCurvePoint> ParseControlCurvePoints(string value, int line)
     {
-        var points = value
-            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        var points = NetStandard21Compat.SplitTrimmed(value, ',')
             .Select(part =>
             {
-                var pieces = part.Split(':', StringSplitOptions.TrimEntries);
+                var pieces = NetStandard21Compat.SplitTrimmedKeepEmpty(part, ':');
                 if (pieces.Length != 2)
                 {
                     throw new PatchScriptException(line, $"bad control curve point `{part}`");
@@ -4723,11 +4723,10 @@ public static class PatchScript
 
     private static IReadOnlyList<ControlSplinePoint> ParseControlSplinePoints(string value, int line)
     {
-        var points = value
-            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        var points = NetStandard21Compat.SplitTrimmed(value, ',')
             .Select(part =>
             {
-                var pieces = part.Split(':', StringSplitOptions.TrimEntries);
+                var pieces = NetStandard21Compat.SplitTrimmedKeepEmpty(part, ':');
                 if (pieces.Length is not (2 or 4 or 6))
                 {
                     throw new PatchScriptException(line, $"bad control spline point `{part}`");

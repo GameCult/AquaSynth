@@ -223,6 +223,130 @@ public sealed class NativeFaustRuntimeTests
         Assert.InRange(both.Value / quietOnly.Value, .8, 1.25);
     }
 
+    [Fact]
+    public void StreamingPatchResetReTriggersPooledAquaVoiceDeterministically()
+    {
+        const string script = """
+            voice
+                wave=sine
+                freq=440
+                gain=0.25
+                attack=0.001
+                sustain=0.02
+                decay=0.04
+            """;
+
+        using var compiler = new AquaSynthPatchCompiler();
+        if (!compiler.TryCompileScript(new AquaSynthCompileIdentity("pooled_reset_smoke", "pooled_reset_smoke", script), out var patch, out var error))
+        {
+            if (error?.Contains("Faust toolchain not found", StringComparison.OrdinalIgnoreCase) == true ||
+                error?.Contains("Faust DLL not found", StringComparison.OrdinalIgnoreCase) == true)
+            {
+                return;
+            }
+
+            Assert.Fail($"AquaSynth native Faust pooled reset compile failed: {error}");
+        }
+
+        using (patch)
+        using (var stream = patch!.CreateStreamingPatch())
+        {
+            var channels = Math.Max(1, stream.OutputCount);
+            var firstTrigger = CreateChannelBuffers(channels, 256);
+            stream.ProcessBlock([], firstTrigger, 256);
+            var initialPeak = firstTrigger[0].Max(MathF.Abs);
+            Assert.True(initialPeak > 0.05f, $"Expected audible initial trigger peak, got {initialPeak}.");
+
+            // Advance past attack + sustain + decay into near-silence.
+            var drain = CreateChannelBuffers(channels, 4096);
+            stream.ProcessBlock([], drain, 4096);
+            var tailPeak = drain[0][^256..].Max(MathF.Abs);
+            Assert.True(tailPeak < initialPeak * 0.2f, $"Expected decayed tail before reset (tail={tailPeak}, initial={initialPeak}).");
+
+            // Zero-alloc Reset() re-initializes the DSP instance to the exact initial trigger state.
+            stream.Reset();
+            var reTriggered = CreateChannelBuffers(channels, 256);
+            stream.ProcessBlock([], reTriggered, 256);
+
+            Assert.Equal(firstTrigger[0], reTriggered[0]);
+        }
+    }
+
+    [Fact]
+    public void StreamingPatchTryGetControlZoneAndSetControlDirectModulatesThrusterDsp()
+    {
+        var repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+        var thrusterPath = Path.Combine(repoRoot, "patches", "thruster", "thruster.dsp");
+        Assert.True(File.Exists(thrusterPath), $"Expected thruster.dsp at {thrusterPath}.");
+        var source = File.ReadAllText(thrusterPath);
+
+        using var compiler = new AquaSynthPatchCompiler();
+        if (!compiler.TryCompileSource(
+            new AquaSynthCompileIdentity("thruster_direct_control", "thruster_direct_control", source),
+            source,
+            0.5f,
+            out var patch,
+            out var error))
+        {
+            if (error?.Contains("Faust toolchain not found", StringComparison.OrdinalIgnoreCase) == true ||
+                error?.Contains("Faust DLL not found", StringComparison.OrdinalIgnoreCase) == true)
+            {
+                return;
+            }
+
+            Assert.Fail($"AquaSynth native Faust thruster compile failed: {error}");
+        }
+
+        using (patch)
+        using (var stream = patch!.CreateStreamingPatch())
+        {
+            Assert.False(stream.TryGetControlZone("/nonexistent_control", out var missingZone));
+            Assert.Equal(IntPtr.Zero, missingZone);
+
+            Assert.True(stream.TryGetControlZone("/rpm", out var slashZone));
+            Assert.True(stream.TryGetControlZone("rpm", out var bareZone));
+            Assert.NotEqual(IntPtr.Zero, slashZone);
+            Assert.Equal(slashZone, bareZone);
+
+            var channels = Math.Max(1, stream.OutputCount);
+            var block = CreateChannelBuffers(channels, 2048);
+
+            // Settle at idle RPM (350) via direct zero-alloc zone write.
+            stream.SetControlDirect(slashZone, 350f);
+            for (var i = 0; i < 12; i++)
+            {
+                stream.ProcessBlock([], block, 2048);
+            }
+
+            Assert.All(block[0], sample => Assert.True(float.IsFinite(sample)));
+            var idleRms = MathF.Sqrt(block[0].Sum(s => s * s) / block[0].Length);
+
+            // Sweep to high RPM (5600) via direct zero-alloc zone write.
+            stream.SetControlDirect(slashZone, 5600f);
+            for (var i = 0; i < 12; i++)
+            {
+                stream.ProcessBlock([], block, 2048);
+            }
+
+            Assert.All(block[0], sample => Assert.True(float.IsFinite(sample)));
+            var highRms = MathF.Sqrt(block[0].Sum(s => s * s) / block[0].Length);
+
+            Assert.True(idleRms > 0.001f, $"Expected non-silent idle thruster RMS, got {idleRms}.");
+            Assert.True(highRms > idleRms * 1.4f, $"Expected high-RPM thruster RMS ({highRms}) to exceed idle RMS ({idleRms}) by >1.4x.");
+        }
+    }
+
+    private static float[][] CreateChannelBuffers(int channels, int frameCount)
+    {
+        var buffers = new float[channels][];
+        for (var i = 0; i < channels; i++)
+        {
+            buffers[i] = new float[frameCount];
+        }
+
+        return buffers;
+    }
+
     private static double? RenderTailRms(string script)
     {
         using var compiler = new AquaSynthPatchCompiler();
