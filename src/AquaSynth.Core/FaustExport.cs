@@ -2553,7 +2553,7 @@ public static partial class FaustEmitter
         var builder = new StringBuilder(value.Length);
         foreach (var character in value)
         {
-            builder.Append(char.IsAsciiLetterOrDigit(character) ? character : '_');
+            builder.Append(NetStandard21Compat.IsAsciiLetterOrDigit(character) ? character : '_');
         }
 
         return builder.Length == 0 ? "unnamed" : builder.ToString();

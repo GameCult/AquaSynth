@@ -461,7 +461,7 @@ public static class Dx7SysEx
     }
 
     public static ReferenceSource SourceForBytes(string uri, string license, ReadOnlySpan<byte> bytes, string notes = "") =>
-        new("dx7-sysex", uri, license, Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant(), notes);
+        new("dx7-sysex", uri, license, NetStandard21Compat.Sha256Hex(bytes, lowerCase: true), notes);
 
     public static Dx7AlgorithmTopology AlgorithmTopology(int algorithm)
     {
@@ -762,7 +762,7 @@ public static class Dx7SysEx
 
     private static float RatioModeDetuneFactor(int detune, int midiNote)
     {
-        var logFrequency = MathF.Log2(440f) + (midiNote - 69) / 12f;
+        var logFrequency = NetStandard21Compat.Log2(440f) + (midiNote - 69) / 12f;
         var detuneRatio = 0.0209f * MathF.Exp(-0.396f * logFrequency) / 7f;
         return MathF.Pow(2, detuneRatio * logFrequency * (Math.Clamp(detune, 0, 14) - 7));
     }
@@ -926,7 +926,7 @@ public static class Dx7SysEx
             operatorNumber == 1 ? 6 : operatorNumber - 1,
             selector,
             control[0] == '1',
-            int.Parse(control[1..], System.Globalization.NumberStyles.BinaryNumber),
+            Convert.ToInt32(control[1..], 2),
             int.Parse(pieces[2]));
     }
 

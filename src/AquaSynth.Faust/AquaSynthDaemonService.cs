@@ -335,7 +335,7 @@ public sealed class AquaSynthDaemonService : IDisposable
 
     public async Task<AquaSynthPatchCompileReceipt> CompileAsync(AquaSynthPatchCompileCommand command)
     {
-        ObjectDisposedException.ThrowIf(disposed, this);
+        NetStandard21Compat.ThrowIfDisposed(disposed, this);
         ValidateCompile(command);
 
         var identity = new AquaSynthCompileIdentity(command.PatchId, command.FaustName, command.Script, command.Revision);
@@ -412,7 +412,7 @@ public sealed class AquaSynthDaemonService : IDisposable
 
     public async Task<AquaSynthInstrumentOpenReceipt> OpenInstrumentAsync(AquaSynthInstrumentOpenCommand command)
     {
-        ObjectDisposedException.ThrowIf(disposed, this);
+        NetStandard21Compat.ThrowIfDisposed(disposed, this);
         ValidateOpen(command);
 
         var durationSeconds = command.BlockSize / (float)options.SampleRate;
@@ -484,7 +484,7 @@ public sealed class AquaSynthDaemonService : IDisposable
 
     public async Task<AquaSynthInstrumentControlReceipt> ControlInstrumentAsync(AquaSynthInstrumentControlCommand command)
     {
-        ObjectDisposedException.ThrowIf(disposed, this);
+        NetStandard21Compat.ThrowIfDisposed(disposed, this);
         ValidateControl(command);
 
         if (!liveSessions.TryGetValue(command.SessionId, out var session))
@@ -520,7 +520,7 @@ public sealed class AquaSynthDaemonService : IDisposable
 
     public async Task<AquaSynthInstrumentBlockReceipt> ProcessInstrumentBlockAsync(AquaSynthInstrumentBlockCommand command)
     {
-        ObjectDisposedException.ThrowIf(disposed, this);
+        NetStandard21Compat.ThrowIfDisposed(disposed, this);
         ValidateBlock(command);
 
         if (!liveSessions.TryGetValue(command.SessionId, out var session))
@@ -586,7 +586,7 @@ public sealed class AquaSynthDaemonService : IDisposable
 
     public async Task<AquaSynthInstrumentCloseReceipt> CloseInstrumentAsync(AquaSynthInstrumentCloseCommand command)
     {
-        ObjectDisposedException.ThrowIf(disposed, this);
+        NetStandard21Compat.ThrowIfDisposed(disposed, this);
         ValidateClose(command);
 
         if (!liveSessions.Remove(command.SessionId, out var session))
@@ -621,7 +621,7 @@ public sealed class AquaSynthDaemonService : IDisposable
 
     public async Task<AquaSynthSampleResult> SampleAsync(AquaSynthInstrumentSampleCommand command)
     {
-        ObjectDisposedException.ThrowIf(disposed, this);
+        NetStandard21Compat.ThrowIfDisposed(disposed, this);
         ValidateSample(command);
 
         var compile = await CompileAsync(new AquaSynthPatchCompileCommand(
@@ -693,7 +693,7 @@ public sealed class AquaSynthDaemonService : IDisposable
 
     public async Task<AquaSynthAutomationStreamReceipt> StreamAutomationAsync(AquaSynthAutomationStreamCommand command)
     {
-        ObjectDisposedException.ThrowIf(disposed, this);
+        NetStandard21Compat.ThrowIfDisposed(disposed, this);
         ValidateStream(command);
 
         var durationSeconds = command.BlockSize * command.BlockCount / (float)options.SampleRate;
@@ -1116,9 +1116,14 @@ public sealed class AquaSynthDaemonService : IDisposable
 
     private static async Task<string> Sha256Async(string path)
     {
+#if NETSTANDARD2_1
+        using var stream = File.OpenRead(path);
+        return await Task.FromResult(NetStandard21Compat.Sha256Hex(stream, lowerCase: true)).ConfigureAwait(false);
+#else
         await using var stream = File.OpenRead(path);
         var hash = await SHA256.HashDataAsync(stream).ConfigureAwait(false);
         return Convert.ToHexString(hash).ToLowerInvariant();
+#endif
     }
 
     private static float Peak(IReadOnlyList<float> samples) =>

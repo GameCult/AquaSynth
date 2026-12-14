@@ -44,7 +44,7 @@ public static class PatchScriptScoring
                 if (float.TryParse(split[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _))
                 {
                     numericValues++;
-                    numericChars += split[1].Count(char.IsAsciiDigit);
+                    numericChars += split[1].Count(NetStandard21Compat.IsAsciiDigit);
                 }
             }
         }

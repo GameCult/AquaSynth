@@ -24,7 +24,7 @@ internal static class PadSynthWaveform
                 continue;
             }
 
-            var phase = random.NextDouble() * Math.Tau;
+            var phase = random.NextDouble() * NetStandard21Compat.MathTau;
             var value = Complex.FromPolarCoordinates(amplitudes[bin], phase);
             spectrum[bin] = value;
             spectrum[tableSize - bin] = Complex.Conjugate(value);
@@ -56,7 +56,7 @@ internal static class PadSynthWaveform
         {
             var ratio = Math.Max(0.0001, partial.Ratio);
             var centerCyclesPerSample = bank.RootFrequencyHz * ratio / SampleRate;
-            var bandwidthCents = 1200.0 * Math.Log2(1.0 + Math.Max(0, bank.SpreadRatio));
+            var bandwidthCents = 1200.0 * NetStandard21Compat.Log2(1.0 + Math.Max(0, bank.SpreadRatio));
             if (bandwidthCents <= 0)
             {
                 var bin = (int)Math.Round(centerCyclesPerSample * tableSize);
@@ -384,7 +384,7 @@ internal static class PadSynthWaveform
         BitReverse(data);
         for (var length = 2; length <= data.Length; length <<= 1)
         {
-            var angle = Math.Tau / length;
+            var angle = NetStandard21Compat.MathTau / length;
             var step = Complex.FromPolarCoordinates(1.0, angle);
             for (var start = 0; start < data.Length; start += length)
             {
@@ -507,7 +507,7 @@ internal static class PadSynthWaveform
 
         return unchecked((int)hash);
 
-        void AddFloat(float value) => AddUInt(BitConverter.SingleToUInt32Bits(value));
+        void AddFloat(float value) => AddUInt(NetStandard21Compat.SingleToUInt32Bits(value));
         void AddInt(int value) => AddUInt((uint)value);
         void AddUInt(uint value)
         {

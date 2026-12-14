@@ -151,7 +151,7 @@ public static class ZynInstrumentReader
     }
 
     public static ReferenceSource SourceForBytes(string uri, string license, ReadOnlySpan<byte> bytes, string notes = "") =>
-        new("zyn-xiz", uri, license, Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant(), notes);
+        new("zyn-xiz", uri, license, NetStandard21Compat.Sha256Hex(bytes, lowerCase: true), notes);
 
     public static ZynPadRebuild RebuildFirstPadAsAquaSynthScript(
         string path,
@@ -701,7 +701,7 @@ public static class ZynInstrumentReader
                 var t = i / (double)sampleCount * harmonicNumber;
                 var phase = ZynBaseFunctionPhase(oscillator, t);
                 var sample = baseFunction == 0
-                    ? -Math.Sin(Math.Tau * phase)
+                    ? -Math.Sin(NetStandard21Compat.MathTau * phase)
                     : ZynBaseFunction(baseFunction, phase, parameterValue);
                 samples[i] += sample * harmonic.Gain;
             }
@@ -725,12 +725,12 @@ public static class ZynInstrumentReader
         phase = type switch
         {
             1 => phase * ZynBaseModulationRevMultiplier(p3) +
-                 Math.Sin((phase + p2) * Math.Tau) * ((Math.Pow(2.0, p1 * 5.0) - 1.0) / 10.0),
+                 Math.Sin((phase + p2) * NetStandard21Compat.MathTau) * ((Math.Pow(2.0, p1 * 5.0) - 1.0) / 10.0),
             2 => phase +
-                 Math.Sin((phase * (1.0 + Math.Floor(Math.Pow(2.0, p3 * 5.0) - 1.0)) + p2) * Math.Tau) *
+                 Math.Sin((phase * (1.0 + Math.Floor(Math.Pow(2.0, p3 * 5.0) - 1.0)) + p2) * NetStandard21Compat.MathTau) *
                  ((Math.Pow(2.0, p1 * 5.0) - 1.0) / 10.0),
             3 => phase +
-                 Math.Pow((1.0 - Math.Cos((phase + p2) * Math.Tau)) * 0.5,
+                 Math.Pow((1.0 - Math.Cos((phase + p2) * NetStandard21Compat.MathTau)) * 0.5,
                      0.01 + (Math.Pow(2.0, p3 * 16.0) - 1.0) / 10.0) *
                  ((Math.Pow(2.0, p1 * 7.0) - 1.0) / 10.0),
             4 => phase * Math.Pow(2.0,
@@ -756,7 +756,7 @@ public static class ZynInstrumentReader
             var sum = Complex.Zero;
             for (var i = 0; i < samples.Count; i++)
             {
-                var angle = -Math.Tau * harmonic * i / samples.Count;
+                var angle = -NetStandard21Compat.MathTau * harmonic * i / samples.Count;
                 sum += samples[i] * Complex.FromPolarCoordinates(1.0, angle);
             }
             freqs[harmonic] = sum / samples.Count;
@@ -772,7 +772,7 @@ public static class ZynInstrumentReader
             var sum = Complex.Zero;
             for (var harmonic = 1; harmonic < freqs.Length; harmonic++)
             {
-                var angle = Math.Tau * harmonic * i / sampleCount;
+                var angle = NetStandard21Compat.MathTau * harmonic * i / sampleCount;
                 sum += freqs[harmonic] * Complex.FromPolarCoordinates(1.0, angle);
             }
             samples[i] = 2.0 * sum.Real;
@@ -870,9 +870,9 @@ public static class ZynInstrumentReader
             var t = i / (double)output.Length;
             t = type switch
             {
-                1 => t * par3 + Math.Sin((t + par2) * Math.Tau) * par1,
-                2 => t + Math.Sin((t * par3 + par2) * Math.Tau) * par1,
-                3 => t + Math.Pow((1.0 - Math.Cos((t + par2) * Math.Tau)) * 0.5, par3) * par1,
+                1 => t * par3 + Math.Sin((t + par2) * NetStandard21Compat.MathTau) * par1,
+                2 => t + Math.Sin((t * par3 + par2) * NetStandard21Compat.MathTau) * par1,
+                3 => t + Math.Pow((1.0 - Math.Cos((t + par2) * NetStandard21Compat.MathTau)) * 0.5, par3) * par1,
                 _ => t
             };
             output[i] = InterpolateWrap(samples, t * samples.Length);
@@ -892,7 +892,7 @@ public static class ZynInstrumentReader
     {
         if (shift == 0) return;
         var copy = freqs.ToArray();
-        Array.Clear(freqs);
+        Array.Clear(freqs, 0, freqs.Length);
         for (var i = 1; i < copy.Length; i++)
         {
             var target = i - shift;
@@ -912,7 +912,7 @@ public static class ZynInstrumentReader
         }
 
         var input = freqs.ToArray();
-        Array.Clear(freqs);
+        Array.Clear(freqs, 0, freqs.Length);
         input[0] = Complex.Zero;
         var baseFrequency = 30.0 * Math.Pow(10.0, IntParam(oscillator, "adaptive_harmonics_base_frequency", 128) / 128.0);
         var power = (IntParam(oscillator, "adaptive_harmonics_power", 100) + 1.0) / 101.0;
@@ -1054,9 +1054,9 @@ public static class ZynInstrumentReader
             5 => Math.Exp(-Math.Pow(x * 2.0 - 1.0, 2.0) * (Math.Exp(a * 8.0) + 5.0)) * 2.0 - 1.0,
             6 => ZynDiode(x, a),
             7 => Math.Sin(Math.Pow(x, Math.Exp((a - 0.5) * 5.0)) * Math.PI) * 2.0 - 1.0,
-            8 => Math.Sin(Math.Clamp((x - 0.5) * Math.Exp((a - 0.5) * Math.Log(128.0)), -0.5, 0.5) * Math.Tau),
+            8 => Math.Sin(Math.Clamp((x - 0.5) * Math.Exp((a - 0.5) * Math.Log(128.0)), -0.5, 0.5) * NetStandard21Compat.MathTau),
             9 => -Math.Sin(Math.Sign((x + 0.5) % 1.0 * 2.0 - 1.0) * Math.Pow(Math.Abs((x + 0.5) % 1.0 * 2.0 - 1.0), Math.Pow(3.0, (a - 0.5) * 8.0)) * Math.PI),
-            _ => -Math.Sin(Math.Tau * x)
+            _ => -Math.Sin(NetStandard21Compat.MathTau * x)
         };
     }
 
@@ -1077,7 +1077,7 @@ public static class ZynInstrumentReader
     private static double ZynDiode(double x, double a)
     {
         a = Math.Clamp(a, 0.00001, 0.99999) * 2.0 - 1.0;
-        var y = Math.Cos((x + 0.5) * Math.Tau) - a;
+        var y = Math.Cos((x + 0.5) * NetStandard21Compat.MathTau) - a;
         if (y < 0) y = 0;
         return y / (1.0 - a) * 2.0 - 1.0;
     }
@@ -1368,7 +1368,7 @@ public static class ZynInstrumentReader
 
         cutoffHz = MathF.Pow(2.0f, (DescendantIntParam(filter, "freq", 127) / 64.0f - 1.0f) * 5.0f + 9.96578428f);
         var trackingPercent = (DescendantIntParam(filter, "freq_track", 64) - 64.0f) / 64.0f;
-        cutoffHz *= MathF.Pow(2.0f, MathF.Log2(playbackFrequencyHz / 440.0f) * trackingPercent);
+        cutoffHz *= MathF.Pow(2.0f, NetStandard21Compat.Log2(playbackFrequencyHz / 440.0f) * trackingPercent);
         return true;
     }
 

@@ -95,8 +95,8 @@ public static class IpaGestureExperiment
         int timelineBlocks = 12,
         float sampleRate = 48000)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(rootDirectory);
-        ArgumentException.ThrowIfNullOrWhiteSpace(roundId);
+        NetStandard21Compat.ThrowIfNullOrWhiteSpace(rootDirectory, nameof(rootDirectory));
+        NetStandard21Compat.ThrowIfNullOrWhiteSpace(roundId, nameof(roundId));
 
         var targetList = targets.ToArray();
         var variantList = variants.ToArray();
@@ -165,7 +165,7 @@ public static class IpaGestureExperiment
 
     public static IpaGestureExperimentAnalysisResult AnalyzeRound(IpaGestureExperimentResult result)
     {
-        ArgumentNullException.ThrowIfNull(result);
+        NetStandard21Compat.ThrowIfNull(result, nameof(result));
         var analysisDirectory = Path.Combine(result.RoundDirectory, "analysis");
         Directory.CreateDirectory(analysisDirectory);
 
@@ -192,9 +192,9 @@ public static class IpaGestureExperiment
 
     public static string BuildCandidateScript(IpaGestureExperimentTarget target, IpaGestureExperimentVariant variant)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(target.Id);
-        ArgumentException.ThrowIfNullOrWhiteSpace(target.Ipa);
-        ArgumentException.ThrowIfNullOrWhiteSpace(variant.Id);
+        NetStandard21Compat.ThrowIfNullOrWhiteSpace(target.Id, nameof(target));
+        NetStandard21Compat.ThrowIfNullOrWhiteSpace(target.Ipa, nameof(target));
+        NetStandard21Compat.ThrowIfNullOrWhiteSpace(variant.Id, nameof(variant));
 
         var duration = Math.Clamp(target.DurationSeconds * variant.DurationScale, 0.03f, 1.5f);
         var intensity = Math.Clamp(variant.IntensityScale, 0.05f, 2f);
@@ -215,8 +215,8 @@ public static class IpaGestureExperiment
         var start = 0f;
         foreach (var (target, intensity) in phones)
         {
-            ArgumentException.ThrowIfNullOrWhiteSpace(target.Id);
-            ArgumentException.ThrowIfNullOrWhiteSpace(target.Ipa);
+            NetStandard21Compat.ThrowIfNullOrWhiteSpace(target.Id, nameof(phones));
+            NetStandard21Compat.ThrowIfNullOrWhiteSpace(target.Ipa, nameof(phones));
             var duration = Math.Clamp(target.DurationSeconds, 0.03f, 1.5f);
             lines.Add(GestureLine(target, start, duration, Math.Clamp(intensity, 0.05f, 2f)));
             start += duration;
@@ -765,10 +765,11 @@ public static class IpaGestureExperiment
     };
 
     private static HashSet<string> DescriptorTokens(string descriptor) =>
-        descriptor
-            .ToLowerInvariant()
-            .Replace('-', '_')
-            .Split(['_', ',', '+', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        NetStandard21Compat.SplitTrimmed(
+                descriptor
+                    .ToLowerInvariant()
+                    .Replace('-', '_'),
+                '_', ',', '+', ' ')
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     private static string SafeDslName(string value) =>

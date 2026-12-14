@@ -187,7 +187,7 @@ public sealed class FaustRenderedSpeechLossSurface(FaustRenderedSpeechLossOption
     }
 
     private static string VoiceLine(string wave, string freq, string gain, VocalTractControlTarget target, float noise, TractResonanceSet tract) =>
-        string.Create(CultureInfo.InvariantCulture, $"voice wave={wave} freq={freq} gain={gain} attack=0.004 sustain=0.16 decay=0.055 lpf={Math.Clamp(0.08f + target.FilterCutoff * 0.86f, 0.04f, 1):0.######} lpf_q={Math.Clamp(0.2f + target.FilterResonance * 8, 0.2f, 12):0.######} noise={Math.Clamp(noise, 0, 1):0.######} fm=2.0 fm_index={Math.Clamp(target.FmDepth, 0, 1):0.######} tremolo={Math.Clamp(target.AmDepth * (0.25f + target.LfoDepth * 0.75f), 0, 1):0.######} tremolo_hz={Math.Clamp(2 + target.LfoRate * 11, 0.1f, 20):0.######} formant_mix={Math.Clamp(0.2f + target.Pressure * 0.18f + target.Velum * 0.18f, 0, 0.7f):0.######} formants={tract.LowHz:0.######}:80:0.75,{tract.MidHz:0.######}:170:1,{tract.HighHz:0.######}:360:0.55");
+        FormattableString.Invariant($"voice wave={wave} freq={freq} gain={gain} attack=0.004 sustain=0.16 decay=0.055 lpf={Math.Clamp(0.08f + target.FilterCutoff * 0.86f, 0.04f, 1):0.######} lpf_q={Math.Clamp(0.2f + target.FilterResonance * 8, 0.2f, 12):0.######} noise={Math.Clamp(noise, 0, 1):0.######} fm=2.0 fm_index={Math.Clamp(target.FmDepth, 0, 1):0.######} tremolo={Math.Clamp(target.AmDepth * (0.25f + target.LfoDepth * 0.75f), 0, 1):0.######} tremolo_hz={Math.Clamp(2 + target.LfoRate * 11, 0.1f, 20):0.######} formant_mix={Math.Clamp(0.2f + target.Pressure * 0.18f + target.Velum * 0.18f, 0, 0.7f):0.######} formants={tract.LowHz:0.######}:80:0.75,{tract.MidHz:0.######}:170:1,{tract.HighHz:0.######}:360:0.55");
 
     private readonly record struct TractResonanceSet(float LowHz, float MidHz, float HighHz);
 
@@ -249,7 +249,7 @@ public sealed class CompiledFaustRenderedSpeechLossSurface : IDisposable
 
     public FaustRender Render(VocalTractControlTarget target)
     {
-        ObjectDisposedException.ThrowIf(disposed, this);
+        NetStandard21Compat.ThrowIfDisposed(disposed, this);
         var samples = patch.Render(ControlsFor(target));
         return new FaustRender(samples, options.SampleRate, "native-faust", "", "");
     }
@@ -265,7 +265,7 @@ public sealed class CompiledFaustRenderedSpeechLossSurface : IDisposable
         VocalTractControlTarget reference,
         IReadOnlyList<VocalTractControlTarget> candidates)
     {
-        ObjectDisposedException.ThrowIf(disposed, this);
+        NetStandard21Compat.ThrowIfDisposed(disposed, this);
         var referenceRender = Render(reference);
         var results = new List<FaustRenderedSpeechCandidateLoss>(candidates.Count);
         foreach (var candidate in candidates)
