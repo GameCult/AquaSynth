@@ -1,0 +1,234 @@
+version: 1
+family: haven-ppc-flamer
+reference_root: "D:\\Google Drive\\Gamecult\\Aetheria\\Audio\\WIP & Ideas\\Haven\\MWO Soundpack"
+coverage_count: 13
+entries:
+  - wav: "CPPC_DEC2018_2.wav"
+    patch: "patches/haven/ppc_cannon.aqua"
+    duration_s: 3.28
+    params:
+      /weapon/whip_hi_hz: 3150.0
+      /weapon/whip_lo_hz: 138.0
+      /weapon/whip_dur_s: 0.44
+      /weapon/sub_hz: 128.0
+      /weapon/sub_dur_s: 0.28
+      /weapon/roar_hz: 122.0
+      /weapon/snap_hz: 4700.0
+      /weapon/sizzle_hz: 3600.0
+      /weapon/arc_dur_s: 0.48
+      /weapon/grit: 0.84
+      /weapon/whip_mix: 1.12
+      /weapon/bulkhead_hz: 14000.0
+      /housing/f0_hz: 175.0
+      /mix/canyon_wet: 0.76
+      /mix/canyon_tail_s: 3.05
+      /mix/stereo_width: 0.88
+  - wav: "Flamer.wav"
+    patch: "patches/haven/flamer_jet.aqua"
+    duration_s: 2.07
+    params:
+      /weapon/burn_dur_s: 1.74
+      /weapon/shutoff_at_s: 1.72
+      /weapon/body_hz: 145.0
+      /weapon/hiss_hz: 2450.0
+      /weapon/turb_hz: 21.0
+      /weapon/grit: 0.78
+      /weapon/ign_mix: 1.05
+      /weapon/shutoff_mix: 0.55
+      /weapon/thump_hz: 112.0
+      /housing/f0_hz: 210.0
+  - wav: "Flamer2.wav"
+    patch: "patches/haven/flamer_jet.aqua"
+    duration_s: 2.07
+    params:
+      /weapon/burn_dur_s: 1.76
+      /weapon/shutoff_at_s: 1.74
+      /weapon/body_hz: 178.0
+      /weapon/hiss_hz: 2950.0
+      /weapon/turb_hz: 26.0
+      /weapon/grit: 0.86
+      /weapon/ign_mix: 1.15
+      /weapon/shutoff_mix: 0.48
+      /weapon/thump_hz: 126.0
+      /housing/f0_hz: 235.0
+  - wav: "FlamerStop.wav"
+    patch: "patches/haven/flamer_jet.aqua"
+    duration_s: 0.32
+    params:
+      /weapon/burn_dur_s: 0.09
+      /weapon/shutoff_at_s: 0.01
+      /weapon/body_hz: 165.0
+      /weapon/hiss_hz: 2450.0
+      /weapon/turb_hz: 18.0
+      /weapon/grit: 0.68
+      /weapon/ign_mix: 0.00
+      /weapon/shutoff_mix: 1.38
+      /weapon/thump_hz: 105.0
+      /housing/f0_hz: 220.0
+      /mix/chamber_wet: 0.20
+  - wav: "HPPC 2.0.wav"
+    patch: "patches/haven/ppc_cannon.aqua"
+    duration_s: 3.30
+    params:
+      /weapon/whip_hi_hz: 2650.0
+      /weapon/whip_lo_hz: 112.0
+      /weapon/whip_dur_s: 0.50
+      /weapon/sub_hz: 104.0
+      /weapon/sub_dur_s: 0.34
+      /weapon/roar_hz: 98.0
+      /weapon/snap_hz: 4100.0
+      /weapon/sizzle_hz: 3050.0
+      /weapon/arc_dur_s: 0.56
+      /weapon/grit: 0.88
+      /weapon/whip_mix: 1.18
+      /weapon/bulkhead_hz: 14000.0
+      /housing/f0_hz: 146.0
+      /mix/canyon_wet: 0.82
+      /mix/canyon_tail_s: 3.30
+      /mix/stereo_width: 0.92
+  - wav: "IS_PPC_DEC2018_2.wav"
+    patch: "patches/haven/ppc_cannon.aqua"
+    duration_s: 2.12
+    params:
+      /weapon/whip_hi_hz: 2850.0
+      /weapon/whip_lo_hz: 148.0
+      /weapon/whip_dur_s: 0.36
+      /weapon/sub_hz: 138.0
+      /weapon/sub_dur_s: 0.22
+      /weapon/roar_hz: 132.0
+      /weapon/snap_hz: 4550.0
+      /weapon/sizzle_hz: 3500.0
+      /weapon/arc_dur_s: 0.38
+      /weapon/grit: 0.78
+      /weapon/whip_mix: 1.05
+      /weapon/bulkhead_hz: 14000.0
+      /housing/f0_hz: 190.0
+      /mix/canyon_wet: 0.58
+      /mix/canyon_tail_s: 1.95
+  - wav: "L_PPC.wav"
+    patch: "patches/haven/ppc_cannon.aqua"
+    duration_s: 1.93
+    params:
+      /weapon/whip_hi_hz: 3550.0
+      /weapon/whip_lo_hz: 185.0
+      /weapon/whip_dur_s: 0.28
+      /weapon/sub_hz: 162.0
+      /weapon/sub_dur_s: 0.16
+      /weapon/roar_hz: 165.0
+      /weapon/snap_hz: 5200.0
+      /weapon/sizzle_hz: 4200.0
+      /weapon/arc_dur_s: 0.28
+      /weapon/grit: 0.74
+      /weapon/whip_mix: 0.96
+      /weapon/bulkhead_hz: 14000.0
+      /housing/f0_hz: 235.0
+      /mix/canyon_wet: 0.48
+      /mix/canyon_tail_s: 1.65
+  - wav: "PPC New CHarge.wav"
+    patch: "patches/haven/ppc_charge.aqua"
+    duration_s: 2.27
+    params:
+      /weapon/charge_s: 2.12
+      /weapon/f_lo_hz: 68.0
+      /weapon/f_hi_hz: 440.0
+      /weapon/pulse_hz: 8.8
+      /weapon/pulse_depth: 0.42
+      /weapon/grit: 0.70
+      /weapon/relay_at_s: 0.04
+      /weapon/lock_at_s: 2.04
+      /housing/f0_hz: 172.0
+  - wav: "ppc_internal13.wav"
+    patch: "patches/haven/ppc_cannon.aqua"
+    duration_s: 0.99
+    params:
+      /weapon/whip_hi_hz: 2350.0
+      /weapon/whip_lo_hz: 128.0
+      /weapon/whip_dur_s: 0.24
+      /weapon/sub_hz: 124.0
+      /weapon/sub_dur_s: 0.18
+      /weapon/roar_hz: 118.0
+      /weapon/snap_hz: 3200.0
+      /weapon/sizzle_hz: 2100.0
+      /weapon/arc_dur_s: 0.24
+      /weapon/grit: 0.72
+      /weapon/whip_mix: 0.88
+      /weapon/bulkhead_hz: 860.0
+      /housing/f0_hz: 152.0
+      /mix/chamber_wet: 0.42
+      /mix/canyon_wet: 0.00
+      /mix/canyon_tail_s: 0.35
+      /mix/stereo_width: 0.56
+  - wav: "ppc_internal4.wav"
+    patch: "patches/haven/ppc_cannon.aqua"
+    duration_s: 1.02
+    params:
+      /weapon/whip_hi_hz: 2100.0
+      /weapon/whip_lo_hz: 115.0
+      /weapon/whip_dur_s: 0.22
+      /weapon/sub_hz: 112.0
+      /weapon/sub_dur_s: 0.17
+      /weapon/roar_hz: 105.0
+      /weapon/snap_hz: 2800.0
+      /weapon/sizzle_hz: 1850.0
+      /weapon/arc_dur_s: 0.22
+      /weapon/grit: 0.68
+      /weapon/whip_mix: 0.82
+      /weapon/bulkhead_hz: 680.0
+      /housing/f0_hz: 136.0
+      /mix/chamber_wet: 0.46
+      /mix/canyon_wet: 0.00
+      /mix/canyon_tail_s: 0.35
+      /mix/stereo_width: 0.52
+  - wav: "PPC_Recharge.wav"
+    patch: "patches/haven/ppc_charge.aqua"
+    duration_s: 3.54
+    params:
+      /weapon/charge_s: 3.35
+      /weapon/f_lo_hz: 58.0
+      /weapon/f_hi_hz: 380.0
+      /weapon/pulse_hz: 6.4
+      /weapon/pulse_depth: 0.46
+      /weapon/grit: 0.64
+      /weapon/relay_at_s: 0.06
+      /weapon/lock_at_s: 3.24
+      /housing/f0_hz: 158.0
+  - wav: "PPcSWEET.wav"
+    patch: "patches/haven/ppc_cannon.aqua"
+    duration_s: 0.85
+    params:
+      /weapon/whip_hi_hz: 3250.0
+      /weapon/whip_lo_hz: 162.0
+      /weapon/whip_dur_s: 0.24
+      /weapon/sub_hz: 148.0
+      /weapon/sub_dur_s: 0.16
+      /weapon/roar_hz: 145.0
+      /weapon/snap_hz: 4950.0
+      /weapon/sizzle_hz: 3900.0
+      /weapon/arc_dur_s: 0.24
+      /weapon/grit: 0.84
+      /weapon/whip_mix: 1.08
+      /weapon/bulkhead_hz: 14000.0
+      /housing/f0_hz: 205.0
+      /mix/chamber_wet: 0.18
+      /mix/canyon_wet: 0.00
+      /mix/canyon_tail_s: 0.30
+      /mix/stereo_width: 0.78
+  - wav: "Snub_PPC2.wav"
+    patch: "patches/haven/ppc_cannon.aqua"
+    duration_s: 2.50
+    params:
+      /weapon/whip_hi_hz: 2200.0
+      /weapon/whip_lo_hz: 112.0
+      /weapon/whip_dur_s: 0.24
+      /weapon/sub_hz: 112.0
+      /weapon/sub_dur_s: 0.28
+      /weapon/roar_hz: 175.0
+      /weapon/snap_hz: 4200.0
+      /weapon/sizzle_hz: 3150.0
+      /weapon/arc_dur_s: 0.32
+      /weapon/grit: 0.90
+      /weapon/whip_mix: 0.62
+      /weapon/bulkhead_hz: 14000.0
+      /housing/f0_hz: 168.0
+      /mix/canyon_wet: 0.64
+      /mix/canyon_tail_s: 2.25

@@ -1,0 +1,56 @@
+# Haven-style Pressurized Flamer Jet & Fuel Shutoff — igniter spark, turbulent combustion roar, nozzle hiss
+patch channels=2 duration=2.07
+
+lib sq="stage_seq.lib"
+lib tr="transient.lib"
+lib sb="sub_punch.lib"
+lib mm="metal_modal.lib"
+lib pg="plasma_grit.lib"
+lib fx="space.lib"
+
+trigger trig path=/trigger
+
+param /weapon/burn_dur_s default=1.74 min=0.05 max=3.5 step=0.01 rate=instant
+param /weapon/shutoff_at_s default=1.72 min=0.005 max=3.5 step=0.005 rate=instant
+param /weapon/body_hz default=148.0 min=65.0 max=520.0 step=1.0 rate=instant
+param /weapon/hiss_hz default=2550.0 min=750.0 max=6500.0 step=10.0 rate=instant
+param /weapon/turb_hz default=22.0 min=6.0 max=55.0 step=0.5 rate=instant
+param /weapon/grit default=0.78 min=0.0 max=1.0 step=0.01 rate=instant
+param /weapon/ign_mix default=1.00 min=0.0 max=1.8 step=0.01 rate=instant
+param /weapon/shutoff_mix default=0.55 min=0.0 max=1.8 step=0.01 rate=instant
+param /weapon/thump_hz default=115.0 min=45.0 max=260.0 step=1.0 rate=instant
+param /housing/f0_hz default=215.0 min=80.0 max=480.0 step=1.0 rate=instant
+param /mix/chamber_wet default=0.24 min=0.0 max=1.0 step=0.01 rate=instant
+param /mix/stereo_width default=0.70 min=0.0 max=1.5 step=0.01 rate=instant
+
+stage burn at=0.0 dur=@/weapon/burn_dur_s
+stage shutoff at=@/weapon/shutoff_at_s
+
+# Ignition burst: piezo spark click + pressurized fuel flash-whoosh
+sig ign_c = sb.mech_thump(@/weapon/thump_hz, 0.11, 101, trig) * 0.95
+sig ign_l = (tr.em_snap(3900.0, 520.0, 10.0, 201, trig) * 0.55
+    + tr.arc_crackle(0.55, 2900.0, 0.06, 301, trig) * 0.45
+    + tr.pneumatic_click(2600.0, 1900.0, 35.0, 401, trig) * 0.65 + ign_c) * @/weapon/ign_mix
+sig ign_r = (tr.em_snap(3780.0, 505.0, 10.0, 202, trig) * 0.55
+    + tr.arc_crackle(0.55, 3050.0, 0.06, 302, trig) * 0.45
+    + tr.pneumatic_click(2520.0, 1840.0, 35.0, 402, trig) * 0.65 + ign_c) * @/weapon/ign_mix
+
+# Pressurized turbulent combustion roar + fuel-nozzle hiss
+sig surge = 0.68 + 0.42 * sq.ar_pow(0.06, max(0.12, @/weapon/burn_dur_s * 0.85), 1.4, trig)
+sig flame_l = pg.combustion_jet(@/weapon/body_hz, @/weapon/hiss_hz, @/weapon/turb_hz, @/weapon/grit, 501, trig, burn_gate) * surge
+sig flame_r = pg.combustion_jet(@/weapon/body_hz * 1.04, @/weapon/hiss_hz + 190.0, @/weapon/turb_hz * 1.08, @/weapon/grit, 502, trig, burn_gate) * surge
+
+# Fuel valve shutoff clack + dying gas puff
+sig stop_l = (tr.pneumatic_click(2100.0, 1450.0, 65.0, 601, shutoff_trig) * 0.95
+    + sb.mech_thump(@/weapon/thump_hz * 0.82, 0.085, 701, shutoff_trig) * 0.78) * @/weapon/shutoff_mix
+sig stop_r = (tr.pneumatic_click(2040.0, 1410.0, 65.0, 602, shutoff_trig) * 0.95
+    + sb.mech_thump(@/weapon/thump_hz * 0.82, 0.085, 701, shutoff_trig) * 0.78) * @/weapon/shutoff_mix
+
+housing nozzle_l in=(ign_l + stop_l) f0=@/housing/f0_hz decay_ms=68.0 brightness=0.55 alloy=gunsteel gain=0.24
+housing nozzle_r in=(ign_r + stop_r) f0=(@/housing/f0_hz + 9.0) decay_ms=70.0 brightness=0.55 alloy=gunsteel gain=0.24
+
+output = (ign_l * 0.72 + flame_l * 0.92 + stop_l * 0.82 + nozzle_l,
+          ign_r * 0.72 + flame_r * 0.92 + stop_r * 0.82 + nozzle_r)
+    : fx.chassis_chamber(9.0, 2200.0, @/mix/chamber_wet)
+    : fx.stereo_width(@/mix/stereo_width)
+    : par(i, 2, sb.safe_limit(1.20, 0.91))

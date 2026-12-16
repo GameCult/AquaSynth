@@ -1,0 +1,328 @@
+version: 1
+family: haven-gauss-rail
+reference_root: "D:\\Google Drive\\Gamecult\\Aetheria\\Audio\\WIP & Ideas\\Haven\\MWO Soundpack"
+coverage_count: 19
+entries:
+  - wav: "Gauss Sweet 1.wav"
+    patch: "patches/haven/rail_gauss.aqua"
+    duration_s: 1.59
+    params:
+      /weapon/charge_s: 0.045
+      /weapon/charge_f0_hz: 310.0
+      /weapon/charge_f1_hz: 2200.0
+      /weapon/charge_mix: 0.45
+      /weapon/blast_hz: 162.0
+      /weapon/blast_dur_s: 0.18
+      /weapon/roar_hz: 195.0
+      /weapon/snap_hz: 5600.0
+      /weapon/whip_hz: 2650.0
+      /weapon/arc_mix: 0.92
+      /housing/rail_f0_hz: 220.0
+      /mix/chamber_wet: 0.20
+      /mix/canyon_wet: 0.12
+      /mix/canyon_tail_s: 0.95
+  - wav: "Gauss Sweet 2.wav"
+    patch: "patches/haven/rail_gauss.aqua"
+    duration_s: 1.45
+    params:
+      /weapon/charge_s: 0.040
+      /weapon/charge_f0_hz: 340.0
+      /weapon/charge_f1_hz: 2400.0
+      /weapon/charge_mix: 0.48
+      /weapon/blast_hz: 170.0
+      /weapon/blast_dur_s: 0.16
+      /weapon/roar_hz: 210.0
+      /weapon/snap_hz: 5900.0
+      /weapon/whip_hz: 2850.0
+      /weapon/arc_mix: 0.96
+      /housing/rail_f0_hz: 235.0
+      /mix/chamber_wet: 0.18
+      /mix/canyon_wet: 0.10
+      /mix/canyon_tail_s: 0.85
+  - wav: "Gauss Sweet 3.wav"
+    patch: "patches/haven/rail_gauss.aqua"
+    duration_s: 1.67
+    params:
+      /weapon/charge_s: 0.050
+      /weapon/charge_f0_hz: 280.0
+      /weapon/charge_f1_hz: 2050.0
+      /weapon/charge_mix: 0.50
+      /weapon/blast_hz: 152.0
+      /weapon/blast_dur_s: 0.20
+      /weapon/roar_hz: 185.0
+      /weapon/snap_hz: 5400.0
+      /weapon/whip_hz: 2450.0
+      /weapon/arc_mix: 0.88
+      /housing/rail_f0_hz: 205.0
+      /mix/chamber_wet: 0.22
+      /mix/canyon_wet: 0.14
+      /mix/canyon_tail_s: 1.05
+  - wav: "Gauss Sweet 4.wav"
+    patch: "patches/haven/rail_gauss.aqua"
+    duration_s: 1.71
+    params:
+      /weapon/charge_s: 0.048
+      /weapon/charge_f0_hz: 295.0
+      /weapon/charge_f1_hz: 2150.0
+      /weapon/charge_mix: 0.46
+      /weapon/blast_hz: 158.0
+      /weapon/blast_dur_s: 0.19
+      /weapon/roar_hz: 192.0
+      /weapon/snap_hz: 5750.0
+      /weapon/whip_hz: 2550.0
+      /weapon/arc_mix: 0.90
+      /housing/rail_f0_hz: 212.0
+      /mix/chamber_wet: 0.20
+      /mix/canyon_wet: 0.15
+      /mix/canyon_tail_s: 1.05
+  - wav: "Gauss_HeavyCooldown.wav"
+    patch: "patches/haven/gauss_charge.aqua"
+    duration_s: 4.03
+    params:
+      /weapon/rise_s: 0.02
+      /weapon/hold_s: 0.04
+      /weapon/fall_s: 3.70
+      /weapon/f_lo_hz: 58.0
+      /weapon/f_hi_hz: 420.0
+      /weapon/pulse_hz: 5.5
+      /weapon/pulse_depth: 0.16
+      /weapon/grit: 0.62
+      /weapon/arc_mix: 0.50
+      /weapon/vent_mix: 1.25
+      /weapon/whine_mix: 0.26
+      /weapon/latch_at_s: 0.015
+      /weapon/latch_mix: 1.25
+      /housing/f0_hz: 158.0
+  - wav: "Gauss1.wav"
+    patch: "patches/haven/rail_gauss.aqua"
+    duration_s: 2.95
+    params:
+      /weapon/charge_s: 0.065
+      /weapon/charge_f0_hz: 255.0
+      /weapon/charge_f1_hz: 1920.0
+      /weapon/charge_mix: 0.58
+      /weapon/blast_hz: 148.0
+      /weapon/blast_dur_s: 0.24
+      /weapon/roar_hz: 175.0
+      /weapon/snap_hz: 5200.0
+      /weapon/whip_hz: 2400.0
+      /weapon/arc_mix: 0.85
+      /housing/rail_f0_hz: 196.0
+      /mix/canyon_wet: 0.65
+      /mix/canyon_tail_s: 2.45
+  - wav: "Gauss2.wav"
+    patch: "patches/haven/rail_gauss.aqua"
+    duration_s: 2.90
+    params:
+      /weapon/charge_s: 0.060
+      /weapon/charge_f0_hz: 270.0
+      /weapon/charge_f1_hz: 2040.0
+      /weapon/charge_mix: 0.56
+      /weapon/blast_hz: 154.0
+      /weapon/blast_dur_s: 0.22
+      /weapon/roar_hz: 184.0
+      /weapon/snap_hz: 5450.0
+      /weapon/whip_hz: 2520.0
+      /weapon/arc_mix: 0.88
+      /housing/rail_f0_hz: 208.0
+      /mix/canyon_wet: 0.62
+      /mix/canyon_tail_s: 2.35
+  - wav: "GaussNew.wav"
+    patch: "patches/haven/rail_gauss.aqua"
+    duration_s: 3.29
+    params:
+      /weapon/charge_s: 0.075
+      /weapon/charge_f0_hz: 240.0
+      /weapon/charge_f1_hz: 1850.0
+      /weapon/charge_mix: 0.64
+      /weapon/blast_hz: 140.0
+      /weapon/blast_dur_s: 0.26
+      /weapon/roar_hz: 168.0
+      /weapon/snap_hz: 5350.0
+      /weapon/whip_hz: 2350.0
+      /weapon/arc_mix: 0.92
+      /housing/rail_f0_hz: 188.0
+      /mix/canyon_wet: 0.72
+      /mix/canyon_tail_s: 2.85
+  - wav: "Guass Charge_2019.wav"
+    patch: "patches/haven/gauss_charge.aqua"
+    duration_s: 1.28
+    params:
+      /weapon/rise_s: 1.08
+      /weapon/hold_s: 0.12
+      /weapon/fall_s: 0.06
+      /weapon/f_lo_hz: 88.0
+      /weapon/f_hi_hz: 680.0
+      /weapon/pulse_hz: 11.5
+      /weapon/pulse_depth: 0.22
+      /weapon/grit: 0.72
+      /weapon/arc_mix: 0.85
+      /weapon/vent_mix: 0.30
+      /weapon/whine_mix: 0.36
+      /weapon/latch_at_s: 1.12
+      /weapon/latch_mix: 0.72
+      /housing/f0_hz: 196.0
+  - wav: "Guass Charge_2019_2.wav"
+    patch: "patches/haven/gauss_charge.aqua"
+    duration_s: 0.82
+    params:
+      /weapon/rise_s: 0.66
+      /weapon/hold_s: 0.10
+      /weapon/fall_s: 0.04
+      /weapon/f_lo_hz: 96.0
+      /weapon/f_hi_hz: 760.0
+      /weapon/pulse_hz: 13.0
+      /weapon/pulse_depth: 0.24
+      /weapon/grit: 0.76
+      /weapon/arc_mix: 0.88
+      /weapon/vent_mix: 0.28
+      /weapon/whine_mix: 0.36
+      /weapon/latch_at_s: 0.70
+      /weapon/latch_mix: 0.75
+      /housing/f0_hz: 210.0
+  - wav: "Guass Discharge_2019.wav"
+    patch: "patches/haven/gauss_charge.aqua"
+    duration_s: 1.80
+    params:
+      /weapon/rise_s: 0.02
+      /weapon/hold_s: 0.04
+      /weapon/fall_s: 1.65
+      /weapon/f_lo_hz: 74.0
+      /weapon/f_hi_hz: 620.0
+      /weapon/pulse_hz: 8.0
+      /weapon/pulse_depth: 0.18
+      /weapon/grit: 0.66
+      /weapon/arc_mix: 0.65
+      /weapon/vent_mix: 0.68
+      /weapon/whine_mix: 0.32
+      /weapon/latch_at_s: 0.02
+      /weapon/latch_mix: 0.95
+      /housing/f0_hz: 185.0
+  - wav: "Guass Discharge_2019_2.wav"
+    patch: "patches/haven/gauss_charge.aqua"
+    duration_s: 2.43
+    params:
+      /weapon/rise_s: 0.02
+      /weapon/hold_s: 0.05
+      /weapon/fall_s: 2.25
+      /weapon/f_lo_hz: 66.0
+      /weapon/f_hi_hz: 560.0
+      /weapon/pulse_hz: 6.8
+      /weapon/pulse_depth: 0.20
+      /weapon/grit: 0.64
+      /weapon/arc_mix: 0.60
+      /weapon/vent_mix: 0.78
+      /weapon/whine_mix: 0.30
+      /weapon/latch_at_s: 0.02
+      /weapon/latch_mix: 0.98
+      /housing/f0_hz: 175.0
+  - wav: "Guass Hold_2019.wav"
+    patch: "patches/haven/gauss_charge.aqua"
+    duration_s: 3.07
+    params:
+      /weapon/rise_s: 0.06
+      /weapon/hold_s: 2.88
+      /weapon/fall_s: 0.08
+      /weapon/f_lo_hz: 112.0
+      /weapon/f_hi_hz: 240.0
+      /weapon/pulse_hz: 9.2
+      /weapon/pulse_depth: 0.60
+      /weapon/grit: 0.84
+      /weapon/arc_mix: 0.95
+      /weapon/vent_mix: 0.38
+      /weapon/whine_mix: 0.24
+      /weapon/latch_at_s: 0.02
+      /weapon/latch_mix: 0.58
+      /housing/f0_hz: 192.0
+  - wav: "Guass Hold_2019_2.wav"
+    patch: "patches/haven/gauss_charge.aqua"
+    duration_s: 4.52
+    params:
+      /weapon/rise_s: 0.08
+      /weapon/hold_s: 4.30
+      /weapon/fall_s: 0.10
+      /weapon/f_lo_hz: 102.0
+      /weapon/f_hi_hz: 215.0
+      /weapon/pulse_hz: 7.8
+      /weapon/pulse_depth: 0.64
+      /weapon/grit: 0.86
+      /weapon/arc_mix: 0.98
+      /weapon/vent_mix: 0.42
+      /weapon/whine_mix: 0.22
+      /weapon/latch_at_s: 0.02
+      /weapon/latch_mix: 0.55
+      /housing/f0_hz: 184.0
+  - wav: "Guass_Heavy_Fire2_TP.wav"
+    patch: "patches/haven/heavy_gauss.aqua"
+    duration_s: 6.35
+    params:
+      /weapon/charge_s: 0.125
+      /weapon/blast_hz: 130.0
+      /weapon/blast2_hz: 96.0
+      /weapon/roar_hz: 136.0
+      /weapon/crack_hz: 4950.0
+      /housing/rail_f0_hz: 148.0
+      /mix/canyon_wet: 0.84
+      /mix/canyon_tail_s: 5.40
+      /mix/stereo_width: 0.92
+  - wav: "HGR2.wav"
+    patch: "patches/haven/heavy_gauss.aqua"
+    duration_s: 5.01
+    params:
+      /weapon/charge_s: 0.115
+      /weapon/blast_hz: 142.0
+      /weapon/blast2_hz: 108.0
+      /weapon/roar_hz: 150.0
+      /weapon/crack_hz: 5200.0
+      /housing/rail_f0_hz: 162.0
+      /mix/canyon_wet: 0.78
+      /mix/canyon_tail_s: 4.10
+      /mix/stereo_width: 0.85
+  - wav: "HGR3.wav"
+    patch: "patches/haven/heavy_gauss.aqua"
+    duration_s: 5.03
+    params:
+      /weapon/charge_s: 0.105
+      /weapon/blast_hz: 148.0
+      /weapon/blast2_hz: 114.0
+      /weapon/roar_hz: 158.0
+      /weapon/crack_hz: 5450.0
+      /housing/rail_f0_hz: 170.0
+      /mix/canyon_wet: 0.76
+      /mix/canyon_tail_s: 4.15
+      /mix/stereo_width: 0.88
+  - wav: "LightGauss.wav"
+    patch: "patches/haven/rail_gauss.aqua"
+    duration_s: 1.47
+    params:
+      /weapon/charge_s: 0.035
+      /weapon/charge_f0_hz: 360.0
+      /weapon/charge_f1_hz: 2650.0
+      /weapon/charge_mix: 0.42
+      /weapon/blast_hz: 185.0
+      /weapon/blast_dur_s: 0.14
+      /weapon/roar_hz: 225.0
+      /weapon/snap_hz: 6350.0
+      /weapon/whip_hz: 3150.0
+      /weapon/arc_mix: 0.94
+      /housing/rail_f0_hz: 255.0
+      /mix/chamber_wet: 0.20
+      /mix/canyon_wet: 0.38
+      /mix/canyon_tail_s: 1.20
+  - wav: "NewGauss.wav"
+    patch: "patches/haven/rail_gauss.aqua"
+    duration_s: 2.76
+    params:
+      /weapon/charge_s: 0.062
+      /weapon/charge_f0_hz: 265.0
+      /weapon/charge_f1_hz: 2000.0
+      /weapon/charge_mix: 0.60
+      /weapon/blast_hz: 152.0
+      /weapon/blast_dur_s: 0.23
+      /weapon/roar_hz: 180.0
+      /weapon/snap_hz: 5550.0
+      /weapon/whip_hz: 2550.0
+      /weapon/arc_mix: 0.90
+      /housing/rail_f0_hz: 198.0
+      /mix/canyon_wet: 0.64
+      /mix/canyon_tail_s: 2.25

@@ -1,0 +1,63 @@
+# Haven-style Particle Projector Cannon (PPC) — Light/IS/Clan/Heavy/Snub/Cockpit stereo modular .aqua port
+patch channels=2 duration=3.28
+
+lib sq="stage_seq.lib"
+lib tr="transient.lib"
+lib sb="sub_punch.lib"
+lib mm="metal_modal.lib"
+lib pg="plasma_grit.lib"
+lib fx="space.lib"
+
+trigger trig path=/trigger
+
+param /weapon/whip_hi_hz default=2900.0 min=900.0 max=6500.0 step=10.0 rate=instant
+param /weapon/whip_lo_hz default=145.0 min=55.0 max=480.0 step=1.0 rate=instant
+param /weapon/whip_dur_s default=0.40 min=0.08 max=0.95 step=0.01 rate=instant
+param /weapon/sub_hz default=134.0 min=55.0 max=260.0 step=1.0 rate=instant
+param /weapon/sub_dur_s default=0.25 min=0.06 max=0.60 step=0.01 rate=instant
+param /weapon/roar_hz default=128.0 min=45.0 max=320.0 step=1.0 rate=instant
+param /weapon/snap_hz default=4500.0 min=1400.0 max=7500.0 step=10.0 rate=instant
+param /weapon/sizzle_hz default=3400.0 min=900.0 max=7000.0 step=10.0 rate=instant
+param /weapon/arc_dur_s default=0.44 min=0.06 max=1.40 step=0.01 rate=instant
+param /weapon/grit default=0.82 min=0.0 max=1.0 step=0.01 rate=instant
+param /weapon/whip_mix default=1.05 min=0.1 max=1.8 step=0.01 rate=instant
+param /weapon/bulkhead_hz default=14000.0 min=320.0 max=16000.0 step=10.0 rate=instant
+param /housing/f0_hz default=182.0 min=75.0 max=450.0 step=1.0 rate=instant
+param /housing/decay_ms default=135.0 min=25.0 max=320.0 step=1.0 rate=instant
+param /mix/chamber_wet default=0.26 min=0.0 max=1.0 step=0.01 rate=instant
+param /mix/canyon_wet default=0.72 min=0.0 max=1.0 step=0.01 rate=instant
+param /mix/canyon_tail_s default=2.9 min=0.25 max=5.5 step=0.05 rate=instant
+param /mix/stereo_width default=0.84 min=0.0 max=1.5 step=0.01 rate=instant
+
+stage arc at=0.0 dur=@/weapon/arc_dur_s
+stage snap2 at=0.014
+
+# Instant capacitor crack + high-voltage ionization snap
+sig crack_l = tr.em_snap(@/weapon/snap_hz, @/weapon/snap_hz * 0.085, 14.0, 101, trig) * 0.88
+    + tr.arc_crackle(0.84, @/weapon/sizzle_hz * 0.68, 0.14, 201, trig) * 0.78
+    + tr.em_snap(@/weapon/snap_hz * 0.78, @/weapon/snap_hz * 0.11, 18.0, 103, snap2_trig) * 0.42
+sig crack_r = tr.em_snap(@/weapon/snap_hz * 0.97, @/weapon/snap_hz * 0.082, 14.0, 102, trig) * 0.88
+    + tr.arc_crackle(0.84, @/weapon/sizzle_hz * 0.72, 0.14, 202, trig) * 0.78
+    + tr.em_snap(@/weapon/snap_hz * 0.75, @/weapon/snap_hz * 0.105, 18.0, 104, snap2_trig) * 0.42
+
+# Center-locked sub-chest plasma cannon thump + heavy air-shock roar
+sig sub_c = sb.cannon_blast(@/weapon/sub_hz, 38.0, @/weapon/sub_dur_s, @/weapon/roar_hz, 301, trig) * 1.05
+
+# Signature downward plasma whip-crack + stereo ionized arc sizzle tail
+sig whip_l = pg.plasma_whip(@/weapon/whip_hi_hz, @/weapon/whip_lo_hz, @/weapon/whip_dur_s, @/weapon/grit, 401, trig) * @/weapon/whip_mix
+sig whip_r = pg.plasma_whip(@/weapon/whip_hi_hz * 0.965, @/weapon/whip_lo_hz * 1.03, @/weapon/whip_dur_s * 1.04, @/weapon/grit, 402, trig) * @/weapon/whip_mix
+
+sig siz_l = pg.plasma_sizzle(@/weapon/sizzle_hz, @/weapon/sizzle_hz * 0.24, @/weapon/arc_dur_s, 501, trig, arc_gate) * 0.76
+sig siz_r = pg.plasma_sizzle(@/weapon/sizzle_hz + 180.0, @/weapon/sizzle_hz * 0.22, @/weapon/arc_dur_s, 502, trig, arc_gate) * 0.76
+
+# Gunsteel accelerator housing resonance
+housing barrel_l in=(crack_l * 0.65 + sub_c * 0.35) f0=@/housing/f0_hz decay_ms=@/housing/decay_ms brightness=0.68 alloy=gunsteel gain=0.28
+housing barrel_r in=(crack_r * 0.65 + sub_c * 0.35) f0=(@/housing/f0_hz + 8.0) decay_ms=(@/housing/decay_ms + 4.0) brightness=0.68 alloy=gunsteel gain=0.28
+
+output = (crack_l + sub_c + whip_l + siz_l + barrel_l,
+          crack_r + sub_c + whip_r + siz_r + barrel_r)
+    : par(i, 2, fi.lowpass(3, @/weapon/bulkhead_hz))
+    : fx.chassis_chamber(10.5, min(2600.0, @/weapon/bulkhead_hz * 0.85 + 220.0), @/mix/chamber_wet)
+    : fx.canyon_tail(14.0, @/mix/canyon_tail_s, 460.0, 270.0, @/mix/canyon_wet)
+    : fx.stereo_width(@/mix/stereo_width)
+    : par(i, 2, sb.safe_limit(1.22, 0.92))

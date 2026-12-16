@@ -12,9 +12,12 @@ trigger trig path=/trigger
 
 param /weapon/charge_s default=0.115 min=0.04 max=0.4 step=0.005 rate=instant
 param /weapon/blast_hz default=142.0 min=60.0 max=240.0 step=1.0
+param /weapon/blast2_hz default=108.0 min=50.0 max=220.0 step=1.0
 param /weapon/roar_hz default=150.0 min=60.0 max=350.0 step=1.0
+param /weapon/crack_hz default=5200.0 min=1800.0 max=8000.0 step=10.0
 param /housing/rail_f0_hz default=162.0 min=80.0 max=320.0 step=1.0
 param /mix/canyon_wet default=0.78 min=0.0 max=1.0 step=0.01
+param /mix/canyon_tail_s default=4.1 min=0.5 max=6.5 step=0.05
 param /mix/stereo_width default=0.85 min=0.0 max=1.5 step=0.01
 
 stage fire at=@/weapon/charge_s
@@ -29,11 +32,11 @@ sig pre_r = pre_c + tr.arc_crackle(0.50, 2250.0, 0.095, 223, trig) * 0.35
 
 # Center-locked chest-caving detonation + wide supersonic rail crack
 sig blast_c = sb.cannon_blast(@/weapon/blast_hz, 44.0, 0.25, @/weapon/roar_hz, 501, fire_trig) * 1.05
-    + sb.cannon_blast(108.0, 38.0, 0.35, 100.0, 502, blast2_trig) * 0.92
+    + sb.cannon_blast(@/weapon/blast2_hz, 38.0, 0.35, 100.0, 502, blast2_trig) * 0.92
 
-sig crack_l = tr.em_snap(5200.0, 330.0, 16.0, 333, fire_trig) * 0.90
+sig crack_l = tr.em_snap(@/weapon/crack_hz, 330.0, 16.0, 333, fire_trig) * 0.90
     + tr.arc_crackle(0.80, 2400.0, 0.15, 444, fire_trig) * 0.78
-sig crack_r = tr.em_snap(5050.0, 345.0, 16.0, 334, fire_trig) * 0.90
+sig crack_r = tr.em_snap(@/weapon/crack_hz * 0.97, 345.0, 16.0, 334, fire_trig) * 0.90
     + tr.arc_crackle(0.80, 2300.0, 0.15, 445, fire_trig) * 0.78
 
 # Titanium rail recoil shudder + short coil discharge tail
@@ -45,6 +48,6 @@ sig rail_r = clank_r + pg.cooldown_whine(520.0, 95.0, 0.26, 667, coil_trig) * 0.
 
 output = (pre_l + crack_l * 0.82 + blast_c * 1.05 + rail_l,
           pre_r + crack_r * 0.82 + blast_c * 1.05 + rail_r)
-    : fx.canyon_tail(16.0, 4.1, 430.0, 295.0, @/mix/canyon_wet)
+    : fx.canyon_tail(16.0, @/mix/canyon_tail_s, 430.0, 295.0, @/mix/canyon_wet)
     : fx.stereo_width(@/mix/stereo_width)
     : par(i, 2, sb.safe_limit(1.24, 0.92))
