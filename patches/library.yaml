@@ -206,7 +206,12 @@ entries:
     family: haven
     name: "erml_laser"
     source: "Haven mechanical SFX reference port"
-    notes: "Stereo Extended Range Medium Laser with stage triggers, housing modal resonators, plasma roar/sizzle, and cooldown whine."
+    notes: "Parameterized stereo continuous beam laser (Small/Medium/Large/ER/Clan) with stage triggers, laser waveguide core, housing modal resonators, plasma roar/sizzle, and cooldown whine."
+  - path: patches/haven/heavy_beam_laser.aqua
+    family: haven
+    name: "heavy_beam_laser"
+    source: "Haven mechanical SFX reference port"
+    notes: "Stereo Clan Heavy Beam Laser with wavefolded sub-plasma overload, swept beam core, harsh arc crackle, gunsteel housing, and thermal cooldown."
   - path: patches/haven/heavy_gauss.aqua
     family: haven
     name: "heavy_gauss"
@@ -217,3 +222,18 @@ entries:
     name: "heavy_reload"
     source: "Haven mechanical SFX reference port"
     notes: "Stereo 3-stage Heavy Mech Reload with timed multi-bounce strikes feeding shared receiver and bolt modal housings."
+  - path: patches/haven/laser_ams.aqua
+    family: haven
+    name: "laser_ams"
+    source: "Haven mechanical SFX reference port"
+    notes: "Stereo Laser AMS with rapid high-pitch point-defense pulse train, bright ionized spark sear, and turret servo click."
+  - path: patches/haven/laser_cockpit_int.aqua
+    family: haven
+    name: "laser_cockpit_int"
+    source: "Haven mechanical SFX reference port"
+    notes: "Stereo muffled cockpit interior laser & interior pulse with bulkhead low-pass, hull modal resonance, and capacitor thump."
+  - path: patches/haven/pulse_laser.aqua
+    family: haven
+    name: "pulse_laser"
+    source: "Haven mechanical SFX reference port"
+    notes: "Stereo Pulse Laser with rhythmic gated chop train, per-pulse swept waveguide core, sustain bed, and titanium housing."

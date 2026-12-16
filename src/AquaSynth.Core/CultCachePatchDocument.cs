@@ -179,9 +179,13 @@ public static class CultCachePatchDocumentCatalog
         new("patches/wobble-bass/neuro.aqua", "wobble-bass", "neuro", "BuiltInScripts.ReferenceScripts", "Stock reference patch exported from the in-code catalog."),
         new("patches/wobble-bass/talker.aqua", "wobble-bass", "talker", "BuiltInScripts.ReferenceScripts", "Stock reference patch exported from the in-code catalog."),
         new("patches/wobble-bass/yoy.aqua", "wobble-bass", "yoy", "BuiltInScripts.ReferenceScripts", "Stock reference patch exported from the in-code catalog."),
-        new("patches/haven/erml_laser.aqua", "haven", "erml_laser", "Haven mechanical SFX reference port", "Stereo Extended Range Medium Laser with stage triggers, housing modal resonators, plasma roar/sizzle, and cooldown whine."),
+        new("patches/haven/erml_laser.aqua", "haven", "erml_laser", "Haven mechanical SFX reference port", "Parameterized stereo continuous beam laser (Small/Medium/Large/ER/Clan) with stage triggers, laser waveguide core, housing modal resonators, plasma roar/sizzle, and cooldown whine."),
+        new("patches/haven/heavy_beam_laser.aqua", "haven", "heavy_beam_laser", "Haven mechanical SFX reference port", "Stereo Clan Heavy Beam Laser with wavefolded sub-plasma overload, swept beam core, harsh arc crackle, gunsteel housing, and thermal cooldown."),
         new("patches/haven/heavy_gauss.aqua", "haven", "heavy_gauss", "Haven mechanical SFX reference port", "Stereo Heavy Gauss Rifle with coil charge, pneumatic click, dual cannon blast, titanium rail clank, and canyon tail."),
-        new("patches/haven/heavy_reload.aqua", "haven", "heavy_reload", "Haven mechanical SFX reference port", "Stereo 3-stage Heavy Mech Reload with timed multi-bounce strikes feeding shared receiver and bolt modal housings.")
+        new("patches/haven/heavy_reload.aqua", "haven", "heavy_reload", "Haven mechanical SFX reference port", "Stereo 3-stage Heavy Mech Reload with timed multi-bounce strikes feeding shared receiver and bolt modal housings."),
+        new("patches/haven/laser_ams.aqua", "haven", "laser_ams", "Haven mechanical SFX reference port", "Stereo Laser AMS with rapid high-pitch point-defense pulse train, bright ionized spark sear, and turret servo click."),
+        new("patches/haven/laser_cockpit_int.aqua", "haven", "laser_cockpit_int", "Haven mechanical SFX reference port", "Stereo muffled cockpit interior laser & interior pulse with bulkhead low-pass, hull modal resonance, and capacitor thump."),
+        new("patches/haven/pulse_laser.aqua", "haven", "pulse_laser", "Haven mechanical SFX reference port", "Stereo Pulse Laser with rhythmic gated chop train, per-pulse swept waveguide core, sustain bed, and titanium housing.")
     ];
 
     public static readonly IReadOnlyList<CultCachePatchClaimCard> PatchClaims =

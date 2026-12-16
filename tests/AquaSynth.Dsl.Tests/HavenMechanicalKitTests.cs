@@ -104,6 +104,62 @@ public sealed class HavenMechanicalKitTests
     }
 
     [Fact]
+    public void DslPolishHandlesSpacedLibEqualsMultilineTildeAtOutAfterOpgraphAndDuplicateTriggerLeaves()
+    {
+        const string script = """
+            patch channels=1 duration=0.15
+            lib sq = "stage_seq.lib"
+            trigger /a/fire
+            trigger /b/fire
+
+            opgraph name=mod_voice freq=220 gain=0.1
+            op name=op1 ratio=1 level=1
+            out name=op1
+
+            out =
+                +( @/a/fire )
+                ~ *(0.99)
+                + (sq.exp_decay(0.02, @/b/fire) @
+                4) * 0.25
+            """;
+
+        var patch = PatchScript.Parse(script);
+        Assert.True(patch.HasOutput);
+        Assert.Single(patch.OperatorGraphs);
+        var triggers = patch.DspNodes.Where(n => n.Kind == PatchDspNodeKind.Trigger).ToList();
+        Assert.Equal(2, triggers.Count);
+        Assert.NotEqual(triggers[0].Name, triggers[1].Name);
+        Assert.Equal("fire", triggers[0].Name);
+        Assert.Equal("b_fire", triggers[1].Name);
+
+        var export = FaustEmitter.Emit(patch, new FaustExportOptions("dsl_polish_test", SampleRate: 48000));
+        Assert.Empty(export.Warnings);
+        Assert.Contains("sq = library(\"stage_seq.lib\");", export.Source);
+        Assert.Contains("fire = _aq_auto_trig(button(\"/a/fire\"));", export.Source);
+        Assert.Contains("b_fire = _aq_auto_trig(button(\"/b/fire\"));", export.Source);
+
+        var libDir = Path.Combine(RepositoryRoot(), "lib");
+        using var compiler = new AquaSynthPatchCompiler(new AquaSynthNativeOptions(
+            SampleRate: 48000,
+            MinRenderSeconds: 0.15f,
+            LibrarySearchPaths: [libDir]));
+        if (!compiler.TryCompileScript(new AquaSynthCompileIdentity("dsl_polish", "dsl_polish", script), out var compiled, out var error))
+        {
+            if (IsToolchainMissing(error)) return;
+            Assert.Fail($"Native compile failed: {error}");
+        }
+
+        using (compiled)
+        {
+            Assert.Contains("a/fire", compiled!.ControlPaths);
+            Assert.Contains("b/fire", compiled.ControlPaths);
+            var samples = compiled.Render();
+            Assert.NotEmpty(samples);
+            Assert.All(samples, s => Assert.True(float.IsFinite(s)));
+        }
+    }
+
+    [Fact]
     public void LibrarySearchPathsAndEnvironmentVariableResolveCustomFaustLibraries()
     {
         var libDir = Path.Combine(RepositoryRoot(), "lib");
@@ -195,8 +251,12 @@ public sealed class HavenMechanicalKitTests
 
     [Theory]
     [InlineData("patches/haven/erml_laser.aqua", 1.12f)]
+    [InlineData("patches/haven/heavy_beam_laser.aqua", 1.80f)]
     [InlineData("patches/haven/heavy_gauss.aqua", 4.80f)]
     [InlineData("patches/haven/heavy_reload.aqua", 1.25f)]
+    [InlineData("patches/haven/laser_ams.aqua", 0.88f)]
+    [InlineData("patches/haven/laser_cockpit_int.aqua", 1.28f)]
+    [InlineData("patches/haven/pulse_laser.aqua", 1.50f)]
     public void HavenMechanicalPatchesCompileAndRenderCleanStereoAudio(string relativePath, float expectedDuration)
     {
         var root = RepositoryRoot();
@@ -268,6 +328,156 @@ public sealed class HavenMechanicalKitTests
                 if (File.Exists(wavPath)) File.Delete(wavPath);
             }
         }
+    }
+
+    [Fact]
+    public void HavenEnergyLasersManifestCoversAll32CuesWithValidPatchesAndParameters()
+    {
+        var root = RepositoryRoot();
+        var manifestPath = Path.Combine(root, "patches", "haven", "haven_energy_lasers.yaml");
+        Assert.True(File.Exists(manifestPath), $"Missing manifest: {manifestPath}");
+
+        var entries = ParseHavenManifest(manifestPath);
+        Assert.Equal(32, entries.Count);
+        Assert.Equal(32, entries.Select(e => e.Wav).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+
+        var parsedPatches = new Dictionary<string, SynthPatch>(StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in entries)
+        {
+            var patchFullPath = Path.Combine(root, entry.Patch.Replace('/', Path.DirectorySeparatorChar));
+            Assert.True(File.Exists(patchFullPath), $"Missing patch `{entry.Patch}` for `{entry.Wav}`");
+
+            if (!parsedPatches.TryGetValue(entry.Patch, out var parsed))
+            {
+                parsed = PatchScript.Parse(File.ReadAllText(patchFullPath));
+                parsedPatches[entry.Patch] = parsed;
+            }
+
+            var paramByPath = parsed.Parameters.ToDictionary(p => p.Path, StringComparer.OrdinalIgnoreCase);
+            Assert.NotEmpty(entry.Params);
+            foreach (var (paramPath, value) in entry.Params)
+            {
+                Assert.True(paramByPath.TryGetValue(paramPath, out var paramDef),
+                    $"Cue `{entry.Wav}` references unknown param `{paramPath}` in `{entry.Patch}`.");
+                Assert.InRange(value, paramDef!.Min, paramDef.Max);
+            }
+        }
+
+        // Spot-render representative parameterized presets natively to verify bounded stereo output.
+        var libDir = Path.Combine(root, "lib");
+        using var compiler = new AquaSynthPatchCompiler(new AquaSynthNativeOptions(
+            SampleRate: 48000,
+            MaxRenderSeconds: 4.0f,
+            LibrarySearchPaths: [libDir]));
+
+        string[] spotCues =
+        [
+            "ER Small Laser.wav",
+            "C_Heavy Small Laser.wav",
+            "CLPL New1.wav",
+            "Pulse Clan INT.wav",
+            "Smalllaser_update.wav"
+        ];
+
+        foreach (var cue in spotCues)
+        {
+            var entry = entries.Single(e => e.Wav == cue);
+            var patchFullPath = Path.Combine(root, entry.Patch.Replace('/', Path.DirectorySeparatorChar));
+            var script = File.ReadAllText(patchFullPath);
+            var export = FaustEmitter.Emit(parsedPatches[entry.Patch], new FaustExportOptions(
+                AquaSynthNativeCompiler.SafeFaustName(Path.GetFileNameWithoutExtension(entry.Patch)),
+                SampleRate: 48000));
+
+            if (!compiler.TryCompileSource(
+                new AquaSynthCompileIdentity(entry.Patch, cue, script),
+                export.Source,
+                entry.DurationSeconds,
+                out var compiled,
+                out var error))
+            {
+                if (IsToolchainMissing(error)) return;
+                Assert.Fail($"Native compile failed for preset `{cue}`: {error}");
+            }
+
+            using (compiled)
+            {
+                var channels = compiled!.RenderChannels(entry.Params);
+                Assert.Equal(2, channels.Length);
+                var peak = 0f;
+                var maxDiff = 0f;
+                for (var i = 0; i < channels[0].Length; i++)
+                {
+                    Assert.True(float.IsFinite(channels[0][i]) && float.IsFinite(channels[1][i]));
+                    peak = MathF.Max(peak, MathF.Max(MathF.Abs(channels[0][i]), MathF.Abs(channels[1][i])));
+                    maxDiff = MathF.Max(maxDiff, MathF.Abs(channels[0][i] - channels[1][i]));
+                }
+
+                Assert.InRange(peak, 0.15f, 0.99f);
+                Assert.True(maxDiff > 0.01f, $"Expected stereo spread for `{cue}`, got maxDiff={maxDiff}");
+            }
+        }
+    }
+
+    private sealed record HavenManifestEntry(string Wav, string Patch, float DurationSeconds, Dictionary<string, float> Params);
+
+    private static List<HavenManifestEntry> ParseHavenManifest(string path)
+    {
+        var entries = new List<HavenManifestEntry>();
+        string? wav = null;
+        string? patch = null;
+        var duration = 1.0f;
+        Dictionary<string, float>? currentParams = null;
+        var inParams = false;
+
+        foreach (var rawLine in File.ReadAllLines(path))
+        {
+            var line = rawLine.TrimEnd();
+            var trimmed = line.Trim();
+            if (trimmed.Length == 0 || trimmed.StartsWith('#')) continue;
+
+            if (trimmed.StartsWith("- wav:", StringComparison.Ordinal))
+            {
+                if (wav is not null && patch is not null && currentParams is not null)
+                {
+                    entries.Add(new HavenManifestEntry(wav, patch, duration, currentParams));
+                }
+
+                wav = trimmed["- wav:".Length..].Trim().Trim('"');
+                patch = null;
+                duration = 1.0f;
+                currentParams = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
+                inParams = false;
+            }
+            else if (wav is not null && trimmed.StartsWith("patch:", StringComparison.Ordinal))
+            {
+                patch = trimmed["patch:".Length..].Trim().Trim('"');
+                inParams = false;
+            }
+            else if (wav is not null && trimmed.StartsWith("duration_s:", StringComparison.Ordinal))
+            {
+                duration = float.Parse(trimmed["duration_s:".Length..].Trim(), System.Globalization.CultureInfo.InvariantCulture);
+                inParams = false;
+            }
+            else if (wav is not null && trimmed == "params:")
+            {
+                inParams = true;
+            }
+            else if (inParams && currentParams is not null && trimmed.StartsWith('/'))
+            {
+                var colon = trimmed.IndexOf(':');
+                Assert.True(colon > 0, $"Invalid param line `{trimmed}` for `{wav}`");
+                var key = trimmed[..colon].Trim();
+                var val = float.Parse(trimmed[(colon + 1)..].Trim(), System.Globalization.CultureInfo.InvariantCulture);
+                currentParams[key] = val;
+            }
+        }
+
+        if (wav is not null && patch is not null && currentParams is not null)
+        {
+            entries.Add(new HavenManifestEntry(wav, patch, duration, currentParams));
+        }
+
+        return entries;
     }
 
     private static float Rms(float[] samples)

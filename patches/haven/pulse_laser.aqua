@@ -1,0 +1,67 @@
+# Haven-style Pulse Laser — rhythmic high-energy gated chop bursts with pitch sweep & plasma bite
+patch channels=2 duration=1.50
+
+lib sq = "stage_seq.lib"
+lib tr = "transient.lib"
+lib sb = "sub_punch.lib"
+lib mm = "metal_modal.lib"
+lib pg = "plasma_grit.lib"
+lib fx = "space.lib"
+
+trigger trig path=/trigger
+
+param /weapon/beam_dur_s default=1.18 min=0.25 max=3.0 step=0.01 rate=instant
+param /weapon/pulse_hz default=9.5 min=3.0 max=24.0 step=0.1 rate=instant
+param /weapon/duty default=0.52 min=0.20 max=0.85 step=0.01 rate=instant
+param /weapon/cool_at_s default=1.15 min=0.20 max=3.0 step=0.01 rate=instant
+param /weapon/roar_hz default=68.0 min=35.0 max=220.0 step=0.5 rate=instant
+param /weapon/grit default=0.76 min=0.0 max=1.0 step=0.01 rate=instant
+param /weapon/sizzle_hz default=3900.0 min=1200.0 max=7500.0 step=10.0 rate=instant
+param /weapon/snap_hz default=3600.0 min=1200.0 max=7200.0 step=10.0 rate=instant
+param /weapon/thump_hz default=108.0 min=50.0 max=240.0 step=1.0 rate=instant
+param /weapon/cool_hz default=1350.0 min=350.0 max=3600.0 step=10.0 rate=instant
+param /weapon/cool_dur_s default=0.22 min=0.06 max=0.60 step=0.01 rate=instant
+param /weapon/beam_hi_hz default=1450.0 min=450.0 max=4200.0 step=10.0 rate=instant
+param /weapon/beam_lo_hz default=460.0 min=140.0 max=1800.0 step=5.0 rate=instant
+param /housing/f0_hz default=235.0 min=85.0 max=550.0 step=1.0 rate=instant
+param /housing/decay_ms default=80.0 min=20.0 max=260.0 step=1.0 rate=instant
+param /mix/chamber_wet default=0.24 min=0.0 max=1.0 step=0.01 rate=instant
+param /mix/stereo_width default=0.68 min=0.0 max=1.5 step=0.01 rate=instant
+
+stage cool at=@/weapon/cool_at_s
+
+sig p_gate = sq.pulse_gate(@/weapon/pulse_hz, @/weapon/duty, 0.0, @/weapon/beam_dur_s, trig)
+sig p_trig = sq.pulse_trig(@/weapon/pulse_hz, @/weapon/duty, 0.0, @/weapon/beam_dur_s, trig)
+sig p_env = sq.asr_exp(0.003, 0.022, p_gate)
+sig macro_drop = 0.55 + 0.45 * sq.exp_decay(max(0.12, @/weapon/beam_dur_s * 0.65), trig)
+
+# Per-pulse plasma punch + capacitor snap + subtle harmonic chirp
+sig pulse_thump = sb.mech_thump(@/weapon/thump_hz, 0.048, 260, p_trig) * 0.90
+sig pulse_l = tr.em_snap(@/weapon/snap_hz * macro_drop, @/weapon/snap_hz * 0.14, 9.0, 121, p_trig) * 0.72
+    + tr.arc_crackle(0.68, @/weapon/sizzle_hz * 0.62, 0.045, 221, p_trig) * 0.58 + pulse_thump
+sig pulse_r = tr.em_snap(@/weapon/snap_hz * 0.975 * macro_drop, @/weapon/snap_hz * 0.135, 9.0, 122, p_trig) * 0.72
+    + tr.arc_crackle(0.68, @/weapon/sizzle_hz * 0.66, 0.045, 222, p_trig) * 0.58 + pulse_thump
+
+# Pulsed plasma waveguide body, swept laser bite & cohesive ionized sustain bed
+sig bed_gate = sq.gate_s(0.0, @/weapon/beam_dur_s, trig)
+sig bed_hum = pg.laser_beam_core(@/weapon/beam_hi_hz * 0.55, @/weapon/beam_lo_hz * 0.65, @/weapon/beam_dur_s, @/weapon/grit * 0.7, 423, trig, bed_gate) * 0.18
+sig roar_c = pg.plasma_roar(@/weapon/roar_hz * (0.85 + 0.25 * macro_drop), @/weapon/grit, 323, p_trig, p_gate) * p_env
+sig core_l = pg.laser_beam_core(@/weapon/beam_hi_hz * macro_drop, @/weapon/beam_lo_hz * macro_drop, 0.11, @/weapon/grit, 425, p_trig, p_gate) * p_env * 0.85
+sig core_r = pg.laser_beam_core(@/weapon/beam_hi_hz * 1.03 * macro_drop, @/weapon/beam_lo_hz * 0.98 * macro_drop, 0.11, @/weapon/grit, 426, p_trig, p_gate) * p_env * 0.85
+sig siz_l = pg.plasma_sizzle(@/weapon/sizzle_hz * macro_drop, @/weapon/sizzle_hz * 0.30, 0.14, 525, p_trig, p_gate) * p_env * 0.90
+sig siz_r = pg.plasma_sizzle((@/weapon/sizzle_hz + 170.0) * macro_drop, @/weapon/sizzle_hz * 0.29, 0.14, 626, p_trig, p_gate) * p_env * 0.90
+
+# Cooldown whine + relay cut
+sig cool_l = pg.cooldown_whine(@/weapon/cool_hz, @/weapon/cool_hz * 0.12, @/weapon/cool_dur_s, 727, cool_trig) * 0.48
+    + tr.pneumatic_click(2250.0, 2800.0, 32.0, 828, cool_trig) * 0.22
+sig cool_r = pg.cooldown_whine(@/weapon/cool_hz * 0.985, @/weapon/cool_hz * 0.115, @/weapon/cool_dur_s, 927, cool_trig) * 0.48
+    + tr.pneumatic_click(2200.0, 2740.0, 32.0, 938, cool_trig) * 0.22
+
+housing housing_l in=pulse_l f0=@/housing/f0_hz decay_ms=@/housing/decay_ms brightness=0.68 alloy=titanium gain=0.25
+housing housing_r in=pulse_r f0=(@/housing/f0_hz + 9.0) decay_ms=(@/housing/decay_ms + 3.0) brightness=0.68 alloy=titanium gain=0.25
+
+output = (pulse_l * 0.62 + roar_c * 0.72 + core_l + bed_hum + siz_l + housing_l + cool_l,
+          pulse_r * 0.62 + roar_c * 0.72 + core_r + bed_hum + siz_r + housing_r + cool_r)
+    : fx.chassis_chamber(8.8, 2400.0, @/mix/chamber_wet)
+    : fx.stereo_width(@/mix/stereo_width)
+    : par(i, 2, sb.safe_limit(1.18, 0.91))

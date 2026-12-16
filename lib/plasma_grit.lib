@@ -54,3 +54,17 @@ with {
     vent = (tr.noise_s(seed) : fi.svf.bp(min(0.42 * ma.SR, freq * 1.55 + 300.0), 1.4)) * 0.85;
     sig = (aa.tanh1((whine + vent) * 1.4) : fi.dcblockerat(18)) * a_env;
 };
+
+// Focused swept laser waveguide core (high-energy sear without low-saw mud).
+laser_beam_core(f_start, f_end, dur_s, grit, seed, trig, gate) = sig
+with {
+    env = sq.asr_exp(0.005, 0.035, gate);
+    sweep = sq.exp_decay(max(0.03, dur_s * 0.42), trig);
+    jit = tr.noise_s(seed) : fi.lowpass(2, 38.0);
+    freq = min(0.40 * ma.SR, max(60.0, f_end + (f_start - f_end) * sweep + f_end * 0.08 * jit));
+    phase = (+(freq / ma.SR) : *(1.0 - trig) : ma.frac) ~ _;
+    fm = sin(2.0 * ma.PI * ma.frac(phase * 1.995)) * (0.45 + 1.15 * grit);
+    carrier = sin(2.0 * ma.PI * phase + fm) + 0.38 * sin(2.0 * ma.PI * ma.frac(phase * 3.01));
+    hiss = (tr.noise_s(seed + 241) : fi.svf.bp(min(0.42 * ma.SR, freq * 2.4), 1.7)) * (0.35 + 0.55 * grit);
+    sig = (sb.asym_sat(1.4 + 1.1 * grit, 0.22, carrier * 0.75 + hiss) : fi.svf.hp(max(45.0, f_end * 0.35), 0.7)) * env;
+};
