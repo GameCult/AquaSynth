@@ -1,0 +1,50 @@
+# Haven-style Heavy Gauss Rifle (HGR2) — stereo modular .aqua port
+patch channels=2 duration=4.80
+
+lib sq="stage_seq.lib"
+lib tr="transient.lib"
+lib sb="sub_punch.lib"
+lib mm="metal_modal.lib"
+lib pg="plasma_grit.lib"
+lib fx="space.lib"
+
+trigger trig path=/trigger
+
+param /weapon/charge_s default=0.115 min=0.04 max=0.4 step=0.005 rate=instant
+param /weapon/blast_hz default=142.0 min=60.0 max=240.0 step=1.0
+param /weapon/roar_hz default=150.0 min=60.0 max=350.0 step=1.0
+param /housing/rail_f0_hz default=162.0 min=80.0 max=320.0 step=1.0
+param /mix/canyon_wet default=0.78 min=0.0 max=1.0 step=0.01
+param /mix/stereo_width default=0.85 min=0.0 max=1.5 step=0.01
+
+stage fire at=@/weapon/charge_s
+stage blast2 at=(@/weapon/charge_s + 0.100)
+stage coil at=(@/weapon/charge_s + 0.135)
+
+# Rising magnetic coil charge surging seamlessly into detonation + sear click
+sig pre_c = tr.coil_charge(150.0, 1480.0, @/weapon/charge_s, 111, trig) * 0.62
+    + tr.pneumatic_click(2400.0, 1500.0, 20.0, 224, trig) * 0.38
+sig pre_l = pre_c + tr.arc_crackle(0.50, 2100.0, 0.095, 222, trig) * 0.35
+sig pre_r = pre_c + tr.arc_crackle(0.50, 2250.0, 0.095, 223, trig) * 0.35
+
+# Center-locked chest-caving detonation + wide supersonic rail crack
+sig blast_c = sb.cannon_blast(@/weapon/blast_hz, 44.0, 0.25, @/weapon/roar_hz, 501, fire_trig) * 1.05
+    + sb.cannon_blast(108.0, 38.0, 0.35, 100.0, 502, blast2_trig) * 0.92
+
+sig crack_l = tr.em_snap(5200.0, 330.0, 16.0, 333, fire_trig) * 0.90
+    + tr.arc_crackle(0.80, 2400.0, 0.15, 444, fire_trig) * 0.78
+sig crack_r = tr.em_snap(5050.0, 345.0, 16.0, 334, fire_trig) * 0.90
+    + tr.arc_crackle(0.80, 2300.0, 0.15, 445, fire_trig) * 0.78
+
+# Titanium rail recoil shudder + short coil discharge tail
+strike clank_l kind=clank trig=fire_trig f0=@/housing/rail_f0_hz decay_ms=165.0 grit=0.70 seed=555 gain=0.50
+strike clank_r kind=clank trig=fire_trig f0=(@/housing/rail_f0_hz + 7.0) decay_ms=170.0 grit=0.70 seed=556 gain=0.50
+
+sig rail_l = clank_l + pg.cooldown_whine(540.0, 98.0, 0.26, 666, coil_trig) * 0.22
+sig rail_r = clank_r + pg.cooldown_whine(520.0, 95.0, 0.26, 667, coil_trig) * 0.22
+
+output = (pre_l + crack_l * 0.82 + blast_c * 1.05 + rail_l,
+          pre_r + crack_r * 0.82 + blast_c * 1.05 + rail_r)
+    : fx.canyon_tail(16.0, 4.1, 430.0, 295.0, @/mix/canyon_wet)
+    : fx.stereo_width(@/mix/stereo_width)
+    : par(i, 2, sb.safe_limit(1.24, 0.92))

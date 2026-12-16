@@ -1,0 +1,35 @@
+// stage_seq.lib — Micro-timed multi-stage trigger, gate, and envelope primitives.
+declare name "Haven Stage Sequencer";
+declare version "0.1.0";
+
+ma = library("maths.lib");
+ba = library("basics.lib");
+en = library("envelopes.lib");
+
+// Auto-trigger at sample 0 AND whenever control `t` rises 0 -> 1.
+auto_trig(t) = (ba.time == 0) | (t > t');
+
+// Sample counter and elapsed seconds since last `trig` impulse (up to 16 s).
+elapsed(trig) = ba.countup(int(ma.SR * 16), trig);
+elapsed_s(trig) = elapsed(trig) / ma.SR;
+
+// Single-sample impulse fired `sec` seconds after `trig`.
+at_s(sec, trig) = elapsed(trig) == int(max(0.0, sec) * ma.SR);
+
+// Gate active during [t0, t0 + dur) seconds after `trig`.
+gate_s(t0, dur, trig) = (t >= t0) & (t < (t0 + max(0.0001, dur)))
+with {
+    t = elapsed_s(trig);
+};
+
+// Normalized 0..1 linear ramp inside [t0, t0 + dur], 0 outside.
+ramp_s(t0, dur, trig) = gate_s(t0, dur, trig) * min(1.0, max(0.0, (elapsed_s(trig) - t0) / max(0.0001, dur)));
+
+// Instant-attack exponential decay from a 1-sample trigger (`tau` in seconds).
+exp_decay(tau, trig) = +(trig) ~ *(ba.tau2pole(max(0.0001, tau))) : min(1.0);
+
+// Shaped percussive AR envelope from a 1-sample trigger (`curve` > 1 = punchier decay).
+ar_pow(att, rel, curve, trig) = pow(en.ar(max(0.0002, att), max(0.0005, rel), trig), curve);
+
+// Exponential ASR over a timed gate window (`att`/`rel` in T60 seconds).
+asr_exp(att, rel, gate) = en.are(max(0.0005, att), max(0.0005, rel), gate);

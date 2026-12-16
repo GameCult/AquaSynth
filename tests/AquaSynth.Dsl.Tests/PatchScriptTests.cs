@@ -1512,7 +1512,7 @@ public sealed class PatchScriptTests
                 patch,
                 new FaustExportOptions(Path.GetFileNameWithoutExtension(file).Replace('-', '_')));
 
-            Assert.True(patch.Voices.Count > 0 || patch.OperatorGraphs.Count > 0, file);
+            Assert.True(patch.HasOutput, file);
             Assert.Contains("process =", export.Source);
         }
     }

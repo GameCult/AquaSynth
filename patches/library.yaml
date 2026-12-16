@@ -202,3 +202,18 @@ entries:
     name: "yoy"
     source: "BuiltInScripts.ReferenceScripts"
     notes: "Stock reference patch exported from the in-code catalog."
+  - path: patches/haven/erml_laser.aqua
+    family: haven
+    name: "erml_laser"
+    source: "Haven mechanical SFX reference port"
+    notes: "Stereo Extended Range Medium Laser with stage triggers, housing modal resonators, plasma roar/sizzle, and cooldown whine."
+  - path: patches/haven/heavy_gauss.aqua
+    family: haven
+    name: "heavy_gauss"
+    source: "Haven mechanical SFX reference port"
+    notes: "Stereo Heavy Gauss Rifle with coil charge, pneumatic click, dual cannon blast, titanium rail clank, and canyon tail."
+  - path: patches/haven/heavy_reload.aqua
+    family: haven
+    name: "heavy_reload"
+    source: "Haven mechanical SFX reference port"
+    notes: "Stereo 3-stage Heavy Mech Reload with timed multi-bounce strikes feeding shared receiver and bolt modal housings."
