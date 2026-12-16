@@ -28,29 +28,41 @@ stage b4 at=(@/casing/onset_s + @/casing/bounce_span_s * 0.58) trig=t0
 stage b5 at=(@/casing/onset_s + @/casing/bounce_span_s * 0.77) trig=t0
 stage b6 at=(@/casing/onset_s + @/casing/bounce_span_s * 0.96) trig=t0
 
-sig imp_l = mm.casing_bounce(@/casing/f0_hz, @/casing/decay_ms, @/casing/hardness, 801, b0_trig)
-    + mm.casing_bounce(@/casing/f0_hz * 1.04, @/casing/decay_ms * 0.92, @/casing/hardness, 802, b1_trig) * @/casing/double_hit_mix
-    + mm.casing_bounce(@/casing/f0_hz * 0.97, @/casing/decay_ms * 0.85, @/casing/hardness, 803, b2_trig) * (@/casing/bounce_gain * 0.65)
-    + mm.casing_bounce(@/casing/f0_hz * 1.08, @/casing/decay_ms * 0.76, @/casing/hardness, 804, b3_trig) * (@/casing/bounce_gain * 0.45)
-    + mm.casing_bounce(@/casing/f0_hz * 0.93, @/casing/decay_ms * 0.68, @/casing/hardness, 805, b4_trig) * (@/casing/bounce_gain * 0.30)
-    + mm.casing_bounce(@/casing/f0_hz * 1.12, @/casing/decay_ms * 0.58, @/casing/hardness, 806, b5_trig) * (@/casing/bounce_gain * 0.20)
-    + mm.casing_bounce(@/casing/f0_hz * 1.02, @/casing/decay_ms * 0.48, @/casing/hardness, 807, b6_trig) * (@/casing/bounce_gain * 0.13)
+# 7-tap weighted bounce impulse/contact train feeding shared L/R brass modal housings
+sig train_l = b0_trig
+    + b1_trig * @/casing/double_hit_mix
+    + b2_trig * (@/casing/bounce_gain * 0.65)
+    + b3_trig * (@/casing/bounce_gain * 0.45)
+    + b4_trig * (@/casing/bounce_gain * 0.30)
+    + b5_trig * (@/casing/bounce_gain * 0.20)
+    + b6_trig * (@/casing/bounce_gain * 0.13)
 
-sig imp_r = mm.casing_bounce(@/casing/f0_hz * 1.015, @/casing/decay_ms * 1.04, @/casing/hardness, 811, b0_trig)
-    + mm.casing_bounce(@/casing/f0_hz * 1.055, @/casing/decay_ms * 0.95, @/casing/hardness, 812, b1_trig) * @/casing/double_hit_mix
-    + mm.casing_bounce(@/casing/f0_hz * 0.985, @/casing/decay_ms * 0.88, @/casing/hardness, 813, b2_trig) * (@/casing/bounce_gain * 0.62)
-    + mm.casing_bounce(@/casing/f0_hz * 1.095, @/casing/decay_ms * 0.79, @/casing/hardness, 814, b3_trig) * (@/casing/bounce_gain * 0.48)
-    + mm.casing_bounce(@/casing/f0_hz * 0.945, @/casing/decay_ms * 0.71, @/casing/hardness, 815, b4_trig) * (@/casing/bounce_gain * 0.28)
-    + mm.casing_bounce(@/casing/f0_hz * 1.135, @/casing/decay_ms * 0.61, @/casing/hardness, 816, b5_trig) * (@/casing/bounce_gain * 0.22)
-    + mm.casing_bounce(@/casing/f0_hz * 1.035, @/casing/decay_ms * 0.50, @/casing/hardness, 817, b6_trig) * (@/casing/bounce_gain * 0.14)
+sig train_r = b0_trig
+    + b1_trig * @/casing/double_hit_mix
+    + b2_trig * (@/casing/bounce_gain * 0.62)
+    + b3_trig * (@/casing/bounce_gain * 0.48)
+    + b4_trig * (@/casing/bounce_gain * 0.28)
+    + b5_trig * (@/casing/bounce_gain * 0.22)
+    + b6_trig * (@/casing/bounce_gain * 0.14)
 
-housing shell_l in=imp_l f0=@/casing/f0_hz decay_ms=@/casing/decay_ms brightness=(0.55 + 0.55 * @/casing/hardness) alloy=brass gain=0.45
-housing shell_r in=imp_r f0=(@/casing/f0_hz * 1.03) decay_ms=(@/casing/decay_ms * 1.05) brightness=(0.55 + 0.55 * @/casing/hardness) alloy=brass gain=0.45
+sig imp_l, contact_l = mm.casing_exciter(@/casing/f0_hz, @/casing/hardness, 801, train_l)
+sig imp_r, contact_r = mm.casing_exciter(@/casing/f0_hz * 1.03, @/casing/hardness, 811, train_r)
+
+sig tap_l = sb.mech_thump(max(65.0, @/casing/f0_hz * 0.28), max(0.008, @/casing/decay_ms * 0.00025), 872, b0_trig) * (0.18 + 0.22 * (1.0 - @/casing/hardness))
+    + (tr.noise_s(873) : fi.svf.lp(min(0.35 * ma.SR, max(90.0, @/casing/f0_hz * 0.55)), 1.1)) * sq.exp_decay(0.006, max(0.0, train_l - b0_trig)) * (0.45 + 0.55 * (1.0 - @/casing/hardness))
+sig tap_r = sb.mech_thump(max(65.0, @/casing/f0_hz * 0.29), max(0.008, @/casing/decay_ms * 0.00025), 882, b0_trig) * (0.18 + 0.22 * (1.0 - @/casing/hardness))
+    + (tr.noise_s(883) : fi.svf.lp(min(0.35 * ma.SR, max(90.0, @/casing/f0_hz * 0.55)), 1.1)) * sq.exp_decay(0.006, max(0.0, train_r - b0_trig)) * (0.45 + 0.55 * (1.0 - @/casing/hardness))
+
+housing shell_l in=imp_l f0=max(220.0, @/casing/f0_hz) decay_ms=@/casing/decay_ms brightness=(0.68 + 0.60 * @/casing/hardness) alloy=brass gain=(1.45 + 0.65 * @/casing/hardness)
+housing shell_r in=imp_r f0=(max(220.0, @/casing/f0_hz) * 1.03) decay_ms=(@/casing/decay_ms * 1.05) brightness=(0.68 + 0.60 * @/casing/hardness) alloy=brass gain=(1.45 + 0.65 * @/casing/hardness)
+
+sig body_l = sb.safe_tanh1((shell_l + contact_l + tap_l) * 1.45)
+sig body_r = sb.safe_tanh1((shell_r + contact_r + tap_r) * 1.45)
 
 sig pan_l = 1.0 - max(0.0, @/casing/pan) * 0.45
 sig pan_r = 1.0 + min(0.0, @/casing/pan) * 0.45
 
-output = ((imp_l * 0.68 + shell_l) * pan_l, (imp_r * 0.68 + shell_r) * pan_r)
+output = (body_l * pan_l, body_r * pan_r)
     : fx.chassis_chamber(11.0, 3200.0, @/mix/chamber_wet)
     : fx.stereo_width(@/mix/stereo_width)
     : par(i, 2, sb.safe_limit(1.28, 0.92))

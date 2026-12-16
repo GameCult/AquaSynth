@@ -96,6 +96,15 @@ with {
     sig = (min(20.0, max(-20.0, raw)) : aa.tanh1 : fi.dcblockerat(18)) * env;
 };
 
+// Brass/steel shell casing bounce exciter + high-frequency clink contact (for feeding a shared modal housing).
+casing_exciter(f0, hardness, seed, trig) = imp, contact
+with {
+    n = tr.noise_s(seed);
+    imp = sq.exp_decay(0.0010, trig) * (0.45 + 0.55 * n);
+    contact = (n : fi.svf.bp(min(0.42 * ma.SR, max(650.0, f0 * 2.8)), 1.4)) * sq.exp_decay(0.0022, trig) * (1.45 + 0.95 * hardness)
+            + (n : fi.svf.hp(min(0.42 * ma.SR, max(1200.0, f0 * 3.6)), 0.9)) * sq.exp_decay(0.0012, trig) * (0.8 + 0.6 * hardness);
+};
+
 // Brass/steel shell casing bounce impact: crisp metallic clink + hollow cylinder ring + subtle floor tap.
 casing_bounce(f0, decay_ms, hardness, seed, trig) = sig
 with {
