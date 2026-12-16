@@ -1,0 +1,51 @@
+# Haven-style LBX Cluster/Flak Autocannon (LBX5/10/20, Clan LBX) — stereo modular .aqua port
+patch channels=2 duration=2.35
+
+lib sq = "stage_seq.lib"
+lib tr = "transient.lib"
+lib sb = "sub_punch.lib"
+lib mm = "metal_modal.lib"
+lib fx = "space.lib"
+
+trigger trig path=/trigger
+
+param /weapon/blast_hz default=118.0 min=52.0 max=240.0 step=1.0 rate=instant
+param /weapon/sub_end_hz default=42.0 min=24.0 max=100.0 step=1.0 rate=instant
+param /weapon/blast_dur_s default=0.30 min=0.08 max=0.65 step=0.01 rate=instant
+param /weapon/bark_hz default=490.0 min=160.0 max=1600.0 step=5.0 rate=instant
+param /weapon/crack_hz default=3850.0 min=1200.0 max=7500.0 step=10.0 rate=instant
+param /weapon/spread_ms default=34.0 min=8.0 max=80.0 step=1.0 rate=instant
+param /weapon/grit default=0.78 min=0.1 max=1.0 step=0.01 rate=instant
+param /weapon/scatter_mix default=1.05 min=0.2 max=1.8 step=0.01 rate=instant
+param /weapon/breech_at_s default=0.085 min=0.02 max=0.32 step=0.002 rate=instant
+param /weapon/breech_mix default=0.68 min=0.0 max=1.5 step=0.01 rate=instant
+param /housing/f0_hz default=148.0 min=70.0 max=340.0 step=1.0 rate=instant
+param /mix/chamber_wet default=0.26 min=0.0 max=1.0 step=0.01 rate=instant
+param /mix/canyon_wet default=0.72 min=0.0 max=1.0 step=0.01 rate=instant
+param /mix/canyon_tail_s default=2.30 min=0.25 max=5.0 step=0.05 rate=instant
+param /mix/stereo_width default=0.98 min=0.0 max=1.5 step=0.01 rate=instant
+
+# Center-locked heavy shotgun propellant punch
+sig blast_c = sb.muzzle_blast(@/weapon/blast_hz, @/weapon/sub_end_hz, @/weapon/blast_dur_s, @/weapon/bark_hz, 1.05, 1.15, 2.25, 401, trig)
+
+# Wide stereo multi-pellet cluster scatter-crack + turbulent shrapnel air-wash
+sig scatter_l = tr.scatter_crack(@/weapon/crack_hz, @/weapon/spread_ms, @/weapon/grit, 411, trig) * @/weapon/scatter_mix
+sig scatter_r = tr.scatter_crack(@/weapon/crack_hz * 0.94, @/weapon/spread_ms * 1.12, @/weapon/grit, 412, trig) * @/weapon/scatter_mix
+
+sig wash_env = sq.ar_pow(0.004, max(0.06, @/weapon/blast_dur_s * 0.85), 1.7, trig)
+sig wash_l = ((tr.noise_s(421) : fi.svf.bp(min(0.42 * ma.SR, @/weapon/bark_hz * 2.8), 0.78)) * 1.55 * wash_env)
+sig wash_r = ((tr.noise_s(422) : fi.svf.bp(min(0.42 * ma.SR, @/weapon/bark_hz * 3.1), 0.78)) * 1.55 * wash_env)
+
+# Heavy breech recoil & canister shell clank
+sig breech_l = mm.breech_cycle(@/housing/f0_hz, @/housing/f0_hz * 10.0, @/weapon/breech_at_s, 80.0, @/weapon/grit, 431, trig) * @/weapon/breech_mix
+sig breech_r = mm.breech_cycle(@/housing/f0_hz + 10.0, @/housing/f0_hz * 9.6, @/weapon/breech_at_s + 0.005, 84.0, @/weapon/grit, 432, trig) * @/weapon/breech_mix
+
+housing barrel_l in=(scatter_l * 0.45 + blast_c * 0.45) f0=@/housing/f0_hz decay_ms=66.0 brightness=0.60 alloy=gunsteel gain=0.22
+housing barrel_r in=(scatter_r * 0.45 + blast_c * 0.45) f0=(@/housing/f0_hz + 9.0) decay_ms=70.0 brightness=0.60 alloy=gunsteel gain=0.22
+
+output = (blast_c + scatter_l + wash_l + breech_l + barrel_l,
+          blast_c + scatter_r + wash_r + breech_r + barrel_r)
+    : fx.chassis_chamber(12.5, 2500.0, @/mix/chamber_wet)
+    : fx.canyon_tail(15.0, @/mix/canyon_tail_s, 470.0, 290.0, @/mix/canyon_wet)
+    : fx.stereo_width(@/mix/stereo_width)
+    : par(i, 2, sb.safe_limit(1.20, 0.92))

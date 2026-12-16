@@ -11,11 +11,14 @@ sq = library("stage_seq.lib");
 // Asymmetric soft saturation with post-saturation DC blocker (generates warm 2nd + odd harmonics, 0 DC).
 asym_sat(drive, asym, x) = min(20.0, max(-20.0, (x + asym * x * x) * drive)) : aa.tanh1 : fi.dcblockerat(18);
 
+// Clamped hyper-tangent saturator preventing float32 cosh overflow NaNs in aanl.tanh1.
+safe_tanh1(x) = min(20.0, max(-20.0, x)) : aa.tanh1;
+
 // Output-stage soft limiter guaranteeing zero DC and peak strictly <= ceiling.
 safe_limit(drive, ceiling, x) = x : fi.dcblockerat(18) : *(drive) : ma.tanh : *(ceiling);
 
 // Smooth tanh core blended with subtle sinusoidal wavefolder for tactile chest grit.
-wavefold_punch(drive, fold, x) = (aa.tanh1(x * drive) + fold * sin(aa.tanh1(x * drive) * 2.4))
+wavefold_punch(drive, fold, x) = (safe_tanh1(x * drive) + fold * sin(safe_tanh1(x * drive) * 2.4))
     : *(1.0 / (1.0 + fold * 0.65))
     : fi.dcblockerat(18);
 
@@ -50,4 +53,20 @@ with {
           + (n : fi.svf.lp(min(0.35 * ma.SR, roar_hz * 0.55), 0.95)) * 2.45;
     roar = (shock * roar_env) : wavefold_punch(2.35, 0.40);
     sig = (sub * 0.88 + roar * 0.92) : asym_sat(1.45, 0.26);
+};
+
+// Gunpowder / propellant muzzle-brake blast: chest-caving sub punch + crisp broadband pressure bark.
+muzzle_blast(f_start, f_end, blast_dur, bark_hz, sub_mix, bark_mix, drive, seed, trig) = sig
+with {
+    sub = punch_body(f_start, f_end, max(0.005, blast_dur * 0.16), 0.0004, blast_dur, 2.35, 0.30, trig);
+    n1 = no.noise_env(seed).noise;
+    n2 = no.noise_env(seed + 173).noise;
+    bark_env = sq.ar_pow(0.0004, max(0.025, blast_dur * 0.72), 1.65, trig);
+    tail_env = sq.exp_decay(max(0.022, blast_dur * 0.62), trig);
+    bark_lo = (n1 : fi.svf.lp(min(0.36 * ma.SR, max(95.0, bark_hz * 0.45)), 0.85)) * 2.55;
+    bark_mid = (n1 : fi.svf.bp(min(0.40 * ma.SR, bark_hz), 0.72)) * 2.45;
+    bark_hi = (n2 : fi.svf.bp(min(0.42 * ma.SR, bark_hz * 2.2), 0.85)) * 1.15;
+    pressure = (bark_lo + bark_mid) * bark_env + bark_hi * tail_env;
+    bark = pressure : asym_sat(drive, 0.24);
+    sig = (sub * sub_mix + bark * bark_mix) : asym_sat(1.38, 0.24);
 };

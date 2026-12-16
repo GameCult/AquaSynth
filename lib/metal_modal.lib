@@ -44,7 +44,7 @@ with {
     ring = (ex : _, !) : modal_bank(f0, decay_ms, 0.75 + 0.35 * grit);
     contact = (ex : !, _);
     thud = sb.mech_thump(max(48.0, f0 * 0.48), decay_ms * 0.00055, seed + 89, trig) * 0.78;
-    sig = aa.tanh1((ring * 1.15 + contact + thud) * (1.25 + grit * 1.2));
+    sig = min(20.0, max(-20.0, (ring * 1.15 + contact + thud) * (1.25 + grit * 1.2))) : aa.tanh1;
 };
 
 // Frictional metal-on-metal breech slide with mechanical gear/detent ratchet ticks.
@@ -58,5 +58,40 @@ with {
     f_sweep = min(0.4 * ma.SR, max(90.0, f_center * (0.75 + 0.55 * n_mod)));
     scrape = (n_main : fi.svf.bp(f_sweep, 2.4)) * 0.85
            + (n_main : fi.svf.bp(min(0.42 * ma.SR, f_sweep * 2.5), 3.0)) * 0.6;
-    sig = aa.tanh1((scrape + ratchet) * env * 1.85) * env;
+    sig = (min(20.0, max(-20.0, (scrape + ratchet) * env * 1.85)) : aa.tanh1) * env;
+};
+
+// Staged gunsteel breech recoil clank + bolt return snap + shell rattle.
+breech_cycle(f0, bolt_hz, delay_s, decay_ms, grit, seed, trig) = sig
+with {
+    t_ret = sq.at_s(max(0.005, delay_s), trig);
+    t_lock = sq.at_s(max(0.010, delay_s * 1.65), trig);
+    clank_d = max(24.0, decay_ms * 0.58);
+    clank = chassis_clank(f0, clank_d, grit, seed, t_ret) * 0.76;
+    thud = sb.mech_thump(max(44.0, f0 * 0.55), clank_d * 0.00075, seed + 149, t_ret) * 0.68;
+    bolt = tr.pneumatic_click(bolt_hz, bolt_hz * 1.15, 14.0, seed + 211, t_lock) * 0.58;
+    rattle = tr.arc_crackle(0.48, min(3600.0, bolt_hz * 0.75), clank_d * 0.0007, seed + 307, t_ret) * 0.34;
+    raw = (clank + thud + bolt + rattle) * (1.15 + 0.45 * grit);
+    sig = min(20.0, max(-20.0, raw)) : aa.tanh1;
+};
+
+// Motor-driven rotary barrel cluster spin: heavy mechanical air-churn + gear teeth + subtle motor whine.
+rotary_whir(f_lo, f_hi, spin_s, rpm_hz, grit, seed, trig, gate) = sig
+with {
+    env = sq.asr_exp(0.035, 0.14, gate);
+    ramp = sq.ramp_s(0.0, max(0.05, spin_s), trig);
+    sp_curve = pow(ramp, 0.78);
+    freq = min(0.40 * ma.SR, max(42.0, f_lo + (f_hi - f_lo) * sp_curve));
+    phase = (+(freq / ma.SR) : ma.frac) ~ _;
+    whine = (sin(2.0 * ma.PI * phase) * 0.24 + sin(2.0 * ma.PI * ma.frac(phase * 2.0)) * 0.14) * (0.35 + 0.65 * sp_curve);
+    pulse_rate = max(6.0, rpm_hz * (0.22 + 0.78 * sp_curve));
+    chop_ph = (+(pulse_rate / ma.SR) : ma.frac) ~ _;
+    churn_mod = 0.52 + 0.48 * sin(2.0 * ma.PI * chop_ph) + 0.20 * sin(4.0 * ma.PI * chop_ph);
+    n1 = tr.noise_s(seed);
+    n2 = tr.noise_s(seed + 193);
+    rumble = (n1 : fi.svf.lp(min(0.36 * ma.SR, 140.0 + 180.0 * sp_curve), 0.95)) * churn_mod * 1.45;
+    gear = (n2 : fi.svf.bp(min(0.42 * ma.SR, freq * 1.85 + 220.0), 2.1)) * churn_mod * (1.15 + 0.75 * grit);
+    air_whoosh = (n1 : fi.svf.bp(min(0.42 * ma.SR, 650.0 + 1600.0 * sp_curve), 0.78)) * (0.55 + 0.85 * sp_curve) * 1.05;
+    raw = (rumble + gear + air_whoosh + whine) * (1.35 + 0.65 * grit);
+    sig = (min(20.0, max(-20.0, raw)) : aa.tanh1 : fi.dcblockerat(18)) * env;
 };

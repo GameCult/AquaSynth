@@ -1,0 +1,59 @@
+# Haven-style Machine Gun & Ballistic AMS (LMG/MG/HMG, cockpit muffle, end/tail, AMS) — stereo modular .aqua port
+patch channels=2 duration=2.01
+
+lib sq = "stage_seq.lib"
+lib tr = "transient.lib"
+lib sb = "sub_punch.lib"
+lib mm = "metal_modal.lib"
+lib fx = "space.lib"
+
+trigger trig path=/trigger
+
+param /weapon/burst_dur_s default=1.45 min=0.02 max=3.5 step=0.01 rate=instant
+param /weapon/rpm_hz default=14.0 min=6.0 max=38.0 step=0.5 rate=instant
+param /weapon/blast_hz default=128.0 min=60.0 max=280.0 step=1.0 rate=instant
+param /weapon/sub_end_hz default=48.0 min=28.0 max=110.0 step=1.0 rate=instant
+param /weapon/bark_hz default=420.0 min=160.0 max=1800.0 step=10.0 rate=instant
+param /weapon/crack_hz default=2800.0 min=1100.0 max=6800.0 step=10.0 rate=instant
+param /weapon/bolt_hz default=1950.0 min=700.0 max=4800.0 step=10.0 rate=instant
+param /weapon/whir_mix default=0.00 min=0.0 max=1.0 step=0.01 rate=instant
+param /weapon/stop_at_s default=1.46 min=0.01 max=3.5 step=0.01 rate=instant
+param /weapon/stop_mix default=0.65 min=0.0 max=1.5 step=0.01 rate=instant
+param /weapon/bulkhead_hz default=3800.0 min=340.0 max=16000.0 step=10.0 rate=instant
+param /housing/f0_hz default=195.0 min=90.0 max=460.0 step=1.0 rate=instant
+param /mix/chamber_wet default=0.28 min=0.0 max=1.0 step=0.01 rate=instant
+param /mix/canyon_wet default=0.38 min=0.0 max=1.0 step=0.01 rate=instant
+param /mix/canyon_tail_s default=0.95 min=0.18 max=3.5 step=0.05 rate=instant
+param /mix/stereo_width default=0.78 min=0.0 max=1.5 step=0.01 rate=instant
+
+stage stop at=@/weapon/stop_at_s
+
+sig spin_gate = sq.gate_s(0.0, @/weapon/burst_dur_s + 0.04, trig)
+sig p_trig = sq.pulse_trig(@/weapon/rpm_hz, 0.45, 0.0, @/weapon/burst_dur_s, trig)
+sig round_var = 0.84 + 0.24 * (tr.noise_s(655) : fi.lowpass(2, 46.0))
+
+# Optional high-RPM Gatling whir for ballistic AMS
+sig whir_l = mm.rotary_whir(240.0, 680.0, min(0.35, @/weapon/burst_dur_s), @/weapon/rpm_hz, 0.55, 601, trig, spin_gate) * @/weapon/whir_mix
+sig whir_r = mm.rotary_whir(252.0, 700.0, min(0.35, @/weapon/burst_dur_s), @/weapon/rpm_hz, 0.55, 602, trig, spin_gate) * @/weapon/whir_mix
+
+# Heavy mech machine-gun thump + supersonic snap + crisp bolt chatter
+sig pop_c = sb.muzzle_blast(@/weapon/blast_hz, @/weapon/sub_end_hz, 0.058, @/weapon/bark_hz, 1.24, 1.08, 2.15, 611, p_trig) * round_var
+sig snap_l = (tr.ballistic_crack(@/weapon/crack_hz, @/weapon/crack_hz * 0.42, 0.018, 621, p_trig) * 0.48
+    + tr.pneumatic_click(@/weapon/bolt_hz, @/weapon/bolt_hz * 1.08, 10.0, 631, p_trig) * 0.42) * round_var
+sig snap_r = (tr.ballistic_crack(@/weapon/crack_hz * 0.96, @/weapon/crack_hz * 0.40, 0.020, 622, p_trig) * 0.48
+    + tr.pneumatic_click(@/weapon/bolt_hz * 0.95, @/weapon/bolt_hz * 1.04, 10.0, 632, p_trig) * 0.42) * round_var
+
+# End-of-burst receiver bolt lock / tail stop clack
+sig stop_l = mm.breech_cycle(@/housing/f0_hz, @/weapon/bolt_hz, 0.008, 48.0, 0.60, 641, stop_trig) * @/weapon/stop_mix
+sig stop_r = mm.breech_cycle(@/housing/f0_hz + 14.0, @/weapon/bolt_hz * 0.96, 0.010, 50.0, 0.60, 642, stop_trig) * @/weapon/stop_mix
+
+housing receiver_l in=(snap_l * 0.45 + pop_c * 0.35) f0=@/housing/f0_hz decay_ms=38.0 brightness=0.68 alloy=gunsteel gain=0.18
+housing receiver_r in=(snap_r * 0.45 + pop_c * 0.35) f0=(@/housing/f0_hz + 12.0) decay_ms=40.0 brightness=0.68 alloy=gunsteel gain=0.18
+
+output = (whir_l + pop_c + snap_l + stop_l + receiver_l,
+          whir_r + pop_c + snap_r + stop_r + receiver_r)
+    : par(i, 2, fi.lowpass(3, @/weapon/bulkhead_hz))
+    : fx.chassis_chamber(7.5, min(2800.0, @/weapon/bulkhead_hz * 0.85 + 240.0), @/mix/chamber_wet)
+    : fx.canyon_tail(11.0, @/mix/canyon_tail_s, 520.0, 220.0, @/mix/canyon_wet)
+    : fx.stereo_width(@/mix/stereo_width)
+    : par(i, 2, sb.safe_limit(1.18, 0.92))

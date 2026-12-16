@@ -250,6 +250,7 @@ public sealed class HavenMechanicalKitTests
     }
 
     [Theory]
+    [InlineData("patches/haven/autocannon.aqua", 2.29f)]
     [InlineData("patches/haven/erml_laser.aqua", 1.12f)]
     [InlineData("patches/haven/flamer_jet.aqua", 2.07f)]
     [InlineData("patches/haven/gauss_charge.aqua", 1.28f)]
@@ -258,10 +259,13 @@ public sealed class HavenMechanicalKitTests
     [InlineData("patches/haven/heavy_reload.aqua", 1.25f)]
     [InlineData("patches/haven/laser_ams.aqua", 0.88f)]
     [InlineData("patches/haven/laser_cockpit_int.aqua", 1.28f)]
+    [InlineData("patches/haven/lbx_scatter.aqua", 2.35f)]
+    [InlineData("patches/haven/machine_gun.aqua", 2.01f)]
     [InlineData("patches/haven/ppc_cannon.aqua", 3.28f)]
     [InlineData("patches/haven/ppc_charge.aqua", 2.27f)]
     [InlineData("patches/haven/pulse_laser.aqua", 1.50f)]
     [InlineData("patches/haven/rail_gauss.aqua", 2.95f)]
+    [InlineData("patches/haven/rotary_cannon.aqua", 1.01f)]
     public void HavenMechanicalPatchesCompileAndRenderCleanStereoAudio(string relativePath, float expectedDuration)
     {
         var root = RepositoryRoot();
@@ -382,6 +386,47 @@ public sealed class HavenMechanicalKitTests
                 "Gauss_HeavyCooldown.wav",
                 "Guass_Heavy_Fire2_TP.wav"
             ]);
+    }
+
+    [Fact]
+    public void HavenBallisticsManifestCoversAll50CuesWithValidPatchesAndParameters()
+    {
+        VerifyHavenManifestAndSpotRender(
+            "haven_ballistics.yaml",
+            50,
+            [
+                "AC20_2019_5.wav",
+                "AC5.wav",
+                "CUAC20_2.wav",
+                "UAC5_new.wav",
+                "LBX20.wav",
+                "New LB10_4.wav",
+                "RAC5.wav",
+                "RAC_Spin2.wav",
+                "ClanMG7.wav",
+                "C_MG1 Muffle.wav",
+                "CLan MG end.wav",
+                "AMS3.wav"
+            ]);
+
+        var root = RepositoryRoot();
+        string[] manifests =
+        [
+            "haven_energy_lasers.yaml",
+            "haven_ppc_flamer.yaml",
+            "haven_gauss_rail.yaml",
+            "haven_ballistics.yaml"
+        ];
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var manifest in manifests)
+        {
+            foreach (var entry in ParseHavenManifest(Path.Combine(root, "patches", "haven", manifest)))
+            {
+                Assert.True(seen.Add(entry.Wav), $"Duplicate Haven cue across manifests: `{entry.Wav}` in `{manifest}`");
+            }
+        }
+
+        Assert.Equal(114, seen.Count);
     }
 
     private static void VerifyHavenManifestAndSpotRender(string manifestFileName, int expectedCount, string[] spotCues)

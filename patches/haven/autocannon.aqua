@@ -1,0 +1,62 @@
+# Haven-style Autocannon (AC2/5/10/20, UAC double-tap, BigCannon) — stereo modular .aqua port
+patch channels=2 duration=2.29
+
+lib sq = "stage_seq.lib"
+lib tr = "transient.lib"
+lib sb = "sub_punch.lib"
+lib mm = "metal_modal.lib"
+lib fx = "space.lib"
+
+trigger trig path=/trigger
+
+param /weapon/blast_hz default=108.0 min=48.0 max=260.0 step=1.0 rate=instant
+param /weapon/sub_end_hz default=40.0 min=24.0 max=110.0 step=1.0 rate=instant
+param /weapon/blast_dur_s default=0.28 min=0.06 max=0.65 step=0.01 rate=instant
+param /weapon/bark_hz default=360.0 min=120.0 max=1600.0 step=5.0 rate=instant
+param /weapon/crack_hz default=3400.0 min=1100.0 max=7500.0 step=10.0 rate=instant
+param /weapon/crack_dur_s default=0.075 min=0.015 max=0.22 step=0.005 rate=instant
+param /weapon/sub_mix default=1.05 min=0.2 max=1.8 step=0.01 rate=instant
+param /weapon/bark_mix default=1.05 min=0.2 max=1.8 step=0.01 rate=instant
+param /weapon/crack_mix default=0.90 min=0.1 max=1.6 step=0.01 rate=instant
+param /weapon/breech_at_s default=0.072 min=0.015 max=0.35 step=0.002 rate=instant
+param /weapon/breech_mix default=0.72 min=0.0 max=1.5 step=0.01 rate=instant
+param /weapon/burst_gap_s default=0.085 min=0.04 max=0.25 step=0.002 rate=instant
+param /weapon/burst_mix default=0.00 min=0.0 max=1.2 step=0.01 rate=instant
+param /weapon/bulkhead_hz default=14000.0 min=400.0 max=16000.0 step=10.0 rate=instant
+param /housing/f0_hz default=156.0 min=75.0 max=360.0 step=1.0 rate=instant
+param /mix/chamber_wet default=0.28 min=0.0 max=1.0 step=0.01 rate=instant
+param /mix/canyon_wet default=0.64 min=0.0 max=1.0 step=0.01 rate=instant
+param /mix/canyon_tail_s default=2.15 min=0.20 max=5.0 step=0.05 rate=instant
+param /mix/stereo_width default=0.84 min=0.0 max=1.5 step=0.01 rate=instant
+
+stage burst at=@/weapon/burst_gap_s
+
+# Primary round: center-locked propellant muzzle blast + supersonic N-wave crack
+sig blast1_c = sb.muzzle_blast(@/weapon/blast_hz, @/weapon/sub_end_hz, @/weapon/blast_dur_s, @/weapon/bark_hz, @/weapon/sub_mix, @/weapon/bark_mix, 2.1, 101, trig)
+sig crack1_l = tr.ballistic_crack(@/weapon/crack_hz, @/weapon/crack_hz * 0.42, @/weapon/crack_dur_s, 201, trig) * @/weapon/crack_mix
+sig crack1_r = tr.ballistic_crack(@/weapon/crack_hz * 0.96, @/weapon/crack_hz * 0.40, @/weapon/crack_dur_s * 1.04, 202, trig) * @/weapon/crack_mix
+
+# Optional UAC second tap (silent when burst_mix == 0)
+sig blast2_c = sb.muzzle_blast(@/weapon/blast_hz * 1.04, @/weapon/sub_end_hz * 1.02, @/weapon/blast_dur_s * 0.90, @/weapon/bark_hz * 1.05, @/weapon/sub_mix, @/weapon/bark_mix, 2.0, 105, burst_trig) * @/weapon/burst_mix
+sig crack2_l = tr.ballistic_crack(@/weapon/crack_hz * 1.03, @/weapon/crack_hz * 0.44, @/weapon/crack_dur_s * 0.95, 205, burst_trig) * @/weapon/crack_mix * @/weapon/burst_mix
+sig crack2_r = tr.ballistic_crack(@/weapon/crack_hz * 0.99, @/weapon/crack_hz * 0.42, @/weapon/crack_dur_s * 0.98, 206, burst_trig) * @/weapon/crack_mix * @/weapon/burst_mix
+
+sig blast_c = blast1_c + blast2_c
+
+# Heavy gunsteel breech recoil clank + shell/bolt return cycle
+sig breech_l = mm.breech_cycle(@/housing/f0_hz, @/housing/f0_hz * 10.2, @/weapon/breech_at_s, 78.0, 0.72, 301, trig) * @/weapon/breech_mix
+    + mm.breech_cycle(@/housing/f0_hz * 1.04, @/housing/f0_hz * 10.6, @/weapon/breech_at_s, 72.0, 0.72, 305, burst_trig) * @/weapon/breech_mix * @/weapon/burst_mix
+sig breech_r = mm.breech_cycle(@/housing/f0_hz + 9.0, @/housing/f0_hz * 9.8, @/weapon/breech_at_s + 0.004, 82.0, 0.72, 302, trig) * @/weapon/breech_mix
+    + mm.breech_cycle(@/housing/f0_hz + 12.0, @/housing/f0_hz * 10.2, @/weapon/breech_at_s + 0.004, 75.0, 0.72, 306, burst_trig) * @/weapon/breech_mix * @/weapon/burst_mix
+
+# Gunsteel barrel shroud resonance
+housing barrel_l in=(crack1_l * 0.45 + blast_c * 0.45) f0=@/housing/f0_hz decay_ms=64.0 brightness=0.58 alloy=gunsteel gain=0.22
+housing barrel_r in=(crack1_r * 0.45 + blast_c * 0.45) f0=(@/housing/f0_hz + 8.0) decay_ms=68.0 brightness=0.58 alloy=gunsteel gain=0.22
+
+output = (blast_c + crack1_l + crack2_l + breech_l + barrel_l,
+          blast_c + crack1_r + crack2_r + breech_r + barrel_r)
+    : par(i, 2, fi.lowpass(3, @/weapon/bulkhead_hz))
+    : fx.chassis_chamber(11.5, min(2800.0, @/weapon/bulkhead_hz * 0.85 + 220.0), @/mix/chamber_wet)
+    : fx.canyon_tail(15.0, @/mix/canyon_tail_s, 450.0, 285.0, @/mix/canyon_wet)
+    : fx.stereo_width(@/mix/stereo_width)
+    : par(i, 2, sb.safe_limit(1.22, 0.92))
