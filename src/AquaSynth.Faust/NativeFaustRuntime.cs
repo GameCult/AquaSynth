@@ -12,7 +12,8 @@ public sealed record AquaSynthNativeOptions(
     string? DspSourceDirectory = null,
     float MinRenderSeconds = 0.05f,
     float MaxRenderSeconds = 3.0f,
-    string? FaustLibraryPath = null);
+    string? FaustLibraryPath = null,
+    IReadOnlyList<string>? LibrarySearchPaths = null);
 
 public sealed record AquaSynthCompileIdentity(
     string Id,
@@ -78,6 +79,10 @@ public sealed class AquaSynthCompiledPatch : IDisposable
 
     public float[] Render(float gain = 1.0f) => Render(null, gain);
 
+    public float[][] RenderChannels(float gain = 1.0f) => RenderChannels(null, gain);
+
+    public float[] RenderStereoInterleaved(float gain = 1.0f) => RenderStereoInterleaved(null, gain);
+
     public AquaSynthStreamingPatch CreateStreamingPatch()
     {
         NetStandard21Compat.ThrowIfDisposed(disposed, this);
@@ -85,6 +90,55 @@ public sealed class AquaSynthCompiledPatch : IDisposable
     }
 
     public float[] Render(IReadOnlyDictionary<string, float>? controls, float gain = 1.0f)
+    {
+        var outputs = RenderRawChannels(controls);
+        var mono = new float[Manifest.FrameCount];
+        for (var index = 0; index < Manifest.FrameCount; index++)
+        {
+            var sample = 0.0f;
+            for (var channel = 0; channel < Manifest.OutputCount; channel++)
+            {
+                sample += outputs[channel][index];
+            }
+
+            mono[index] = Math.Clamp(sample / Manifest.OutputCount * gain, -1.0f, 1.0f);
+        }
+
+        return mono;
+    }
+
+    public float[][] RenderChannels(IReadOnlyDictionary<string, float>? controls, float gain = 1.0f)
+    {
+        var outputs = RenderRawChannels(controls);
+        for (var channel = 0; channel < outputs.Length; channel++)
+        {
+            var buf = outputs[channel];
+            for (var index = 0; index < buf.Length; index++)
+            {
+                buf[index] = Math.Clamp(buf[index] * gain, -1.0f, 1.0f);
+            }
+        }
+
+        return outputs;
+    }
+
+    public float[] RenderStereoInterleaved(IReadOnlyDictionary<string, float>? controls, float gain = 1.0f)
+    {
+        var outputs = RenderRawChannels(controls);
+        var frames = Manifest.FrameCount;
+        var interleaved = new float[frames * 2];
+        var left = outputs[0];
+        var right = outputs.Length >= 2 ? outputs[1] : outputs[0];
+        for (var index = 0; index < frames; index++)
+        {
+            interleaved[index * 2] = Math.Clamp(left[index] * gain, -1.0f, 1.0f);
+            interleaved[index * 2 + 1] = Math.Clamp(right[index] * gain, -1.0f, 1.0f);
+        }
+
+        return interleaved;
+    }
+
+    private float[][] RenderRawChannels(IReadOnlyDictionary<string, float>? controls)
     {
         NetStandard21Compat.ThrowIfDisposed(disposed, this);
         var dsp = toolchain.CreateInstance(factory);
@@ -129,19 +183,7 @@ public sealed class AquaSynthCompiledPatch : IDisposable
                 }
             }
 
-            var mono = new float[Manifest.FrameCount];
-            for (var index = 0; index < Manifest.FrameCount; index++)
-            {
-                var sample = 0.0f;
-                for (var channel = 0; channel < Manifest.OutputCount; channel++)
-                {
-                    sample += outputs[channel][index];
-                }
-
-                mono[index] = Math.Clamp(sample / Manifest.OutputCount * gain, -1.0f, 1.0f);
-            }
-
-            return mono;
+            return outputs;
         }
         finally
         {
@@ -464,6 +506,38 @@ public sealed class AquaSynthPatchCompiler : IDisposable
         }
     }
 
+    public bool TryRenderScriptChannels(string name, string script, float gain, out float[][] channels, out string? error)
+    {
+        channels = [];
+        if (!TryCompileScript(new AquaSynthCompileIdentity(name, name, script), out var patch, out error))
+        {
+            return false;
+        }
+
+        using (patch)
+        {
+            channels = patch!.RenderChannels(gain);
+            error = null;
+            return true;
+        }
+    }
+
+    public bool TryRenderScriptStereoInterleaved(string name, string script, float gain, out float[] interleaved, out string? error)
+    {
+        interleaved = [];
+        if (!TryCompileScript(new AquaSynthCompileIdentity(name, name, script), out var patch, out error))
+        {
+            return false;
+        }
+
+        using (patch)
+        {
+            interleaved = patch!.RenderStereoInterleaved(gain);
+            error = null;
+            return true;
+        }
+    }
+
     public void Dispose()
     {
         if (disposed)
@@ -542,6 +616,30 @@ public sealed class AquaSynthNativeCompiler : IDisposable
         return session.TryRenderScript(name, script, gain, out samples, out error);
     }
 
+    public static bool TryRenderScriptChannels(
+        string name,
+        string script,
+        float gain,
+        out float[][] channels,
+        out string? error,
+        AquaSynthNativeOptions? options = null)
+    {
+        using var session = new AquaSynthRenderSession(options);
+        return session.TryRenderScriptChannels(name, script, gain, out channels, out error);
+    }
+
+    public static bool TryRenderScriptStereoInterleaved(
+        string name,
+        string script,
+        float gain,
+        out float[] interleaved,
+        out string? error,
+        AquaSynthNativeOptions? options = null)
+    {
+        using var session = new AquaSynthRenderSession(options);
+        return session.TryRenderScriptStereoInterleaved(name, script, gain, out interleaved, out error);
+    }
+
     public AquaSynthCompiledPatch CompileScript(AquaSynthCompileIdentity identity)
     {
         NetStandard21Compat.ThrowIfDisposed(disposed, this);
@@ -563,7 +661,10 @@ public sealed class AquaSynthNativeCompiler : IDisposable
     {
         NetStandard21Compat.ThrowIfDisposed(disposed, this);
         var stopwatch = Stopwatch.StartNew();
-        using var args = new NativeStringArray(["-I", toolchain.SharePath, "-single", "-ftz", "2", "-vec", "-lv", "1"]);
+        var argList = new List<string>();
+        FaustLibrarySearchPaths.AppendIncludeArguments(argList, options.LibrarySearchPaths, toolchain.SharePath);
+        argList.AddRange(["-single", "-ftz", "2", "-vec", "-lv", "1"]);
+        using var args = new NativeStringArray(argList.ToArray());
         using var nativeName = new NativeUtf8String(faustName);
         using var nativeSource = new NativeUtf8String(source);
         using var target = new NativeUtf8String("");
@@ -652,10 +753,12 @@ public sealed class AquaSynthNativeCompiler : IDisposable
 
     private static float EstimateDuration(SynthPatch patch, AquaSynthNativeOptions options)
     {
-        var duration = patch.Voices.Count == 0
-            ? options.MinRenderSeconds
-            : patch.Voices.Max(voice => voice.Envelope.DurationSeconds + 0.08f);
-        return Math.Clamp(duration, options.MinRenderSeconds, options.MaxRenderSeconds);
+        var duration = patch.DurationSeconds is { } explicitDuration && explicitDuration > 0
+            ? explicitDuration
+            : patch.Voices.Count == 0
+                ? options.MinRenderSeconds
+                : patch.Voices.Max(voice => voice.Envelope.DurationSeconds + 0.08f);
+        return Math.Clamp(duration, options.MinRenderSeconds, Math.Max(options.MinRenderSeconds, options.MaxRenderSeconds));
     }
 
     private static string? WriteDspSource(string patchId, string source, string? outputRoot)
@@ -1267,6 +1370,38 @@ public sealed class AquaSynthRenderSession : IDisposable
         using (patch)
         {
             samples = patch!.Render(gain);
+            error = null;
+            return true;
+        }
+    }
+
+    public bool TryRenderScriptChannels(string name, string script, float gain, out float[][] channels, out string? error)
+    {
+        channels = [];
+        if (!TryCompileScript(new AquaSynthCompileIdentity(name, name, script), out var patch, out error))
+        {
+            return false;
+        }
+
+        using (patch)
+        {
+            channels = patch!.RenderChannels(gain);
+            error = null;
+            return true;
+        }
+    }
+
+    public bool TryRenderScriptStereoInterleaved(string name, string script, float gain, out float[] interleaved, out string? error)
+    {
+        interleaved = [];
+        if (!TryCompileScript(new AquaSynthCompileIdentity(name, name, script), out var patch, out error))
+        {
+            return false;
+        }
+
+        using (patch)
+        {
+            interleaved = patch!.RenderStereoInterleaved(gain);
             error = null;
             return true;
         }
