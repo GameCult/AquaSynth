@@ -1,0 +1,52 @@
+# Haven-style Rotary Autocannon (RAC5 burst & RAC barrel spin-up) — stereo modular .aqua port
+patch channels=2 duration=1.01
+
+lib sq = "stage_seq.lib"
+lib tr = "transient.lib"
+lib sb = "sub_punch.lib"
+lib mm = "metal_modal.lib"
+lib fx = "space.lib"
+
+trigger trig path=/trigger
+
+param /weapon/burst_dur_s default=0.72 min=0.10 max=5.0 step=0.01 rate=instant
+param /weapon/rpm_hz default=15.5 min=6.0 max=32.0 step=0.5 rate=instant
+param /weapon/spin_s default=0.55 min=0.08 max=4.8 step=0.02 rate=instant
+param /weapon/spin_lo_hz default=145.0 min=60.0 max=600.0 step=5.0 rate=instant
+param /weapon/spin_hi_hz default=460.0 min=120.0 max=1400.0 step=5.0 rate=instant
+param /weapon/whir_mix default=0.24 min=0.0 max=1.5 step=0.01 rate=instant
+param /weapon/fire_mix default=1.00 min=0.0 max=1.5 step=0.01 rate=instant
+param /weapon/blast_hz default=132.0 min=65.0 max=260.0 step=1.0 rate=instant
+param /weapon/bark_hz default=460.0 min=180.0 max=1600.0 step=5.0 rate=instant
+param /weapon/crack_hz default=3400.0 min=1200.0 max=7500.0 step=10.0 rate=instant
+param /housing/f0_hz default=178.0 min=85.0 max=420.0 step=1.0 rate=instant
+param /mix/chamber_wet default=0.26 min=0.0 max=1.0 step=0.01 rate=instant
+param /mix/canyon_wet default=0.45 min=0.0 max=1.0 step=0.01 rate=instant
+param /mix/canyon_tail_s default=0.95 min=0.20 max=4.5 step=0.05 rate=instant
+param /mix/stereo_width default=0.82 min=0.0 max=1.5 step=0.01 rate=instant
+
+sig spin_gate = sq.gate_s(0.0, @/weapon/spin_s, trig)
+sig p_trig = sq.pulse_trig(@/weapon/rpm_hz, 0.46, 0.0, @/weapon/burst_dur_s, trig)
+sig round_var = 0.82 + 0.26 * (tr.noise_s(555) : fi.lowpass(2, 42.0))
+
+# Electric drive + multi-barrel cluster spin whine & bearing churn
+sig whir_l = mm.rotary_whir(@/weapon/spin_lo_hz, @/weapon/spin_hi_hz, @/weapon/spin_s, @/weapon/rpm_hz, 0.72, 501, trig, spin_gate) * @/weapon/whir_mix
+sig whir_r = mm.rotary_whir(@/weapon/spin_lo_hz * 1.03, @/weapon/spin_hi_hz * 0.985, @/weapon/spin_s, @/weapon/rpm_hz, 0.72, 502, trig, spin_gate) * @/weapon/whir_mix
+
+# Rapid cyclic rotary cannon blasts + supersonic cracks + mechanical feed clatter
+sig blast_c = sb.muzzle_blast(@/weapon/blast_hz, 46.0, 0.058, @/weapon/bark_hz, 0.92, 1.32, 2.25, 511, p_trig) * round_var * @/weapon/fire_mix
+sig crack_l = tr.ballistic_crack(@/weapon/crack_hz, @/weapon/crack_hz * 0.42, 0.026, 521, p_trig) * 0.65 * round_var * @/weapon/fire_mix
+sig crack_r = tr.ballistic_crack(@/weapon/crack_hz * 0.96, @/weapon/crack_hz * 0.40, 0.028, 522, p_trig) * 0.65 * round_var * @/weapon/fire_mix
+
+sig feed_l = mm.breech_cycle(@/housing/f0_hz, @/housing/f0_hz * 9.5, 0.014, 42.0, 0.70, 531, p_trig) * 0.36 * @/weapon/fire_mix
+sig feed_r = mm.breech_cycle(@/housing/f0_hz + 11.0, @/housing/f0_hz * 9.2, 0.016, 44.0, 0.70, 532, p_trig) * 0.36 * @/weapon/fire_mix
+
+housing barrel_l in=(crack_l * 0.45 + blast_c * 0.35 + whir_l * 0.20) f0=@/housing/f0_hz decay_ms=42.0 brightness=0.65 alloy=gunsteel gain=0.18
+housing barrel_r in=(crack_r * 0.45 + blast_c * 0.35 + whir_r * 0.20) f0=(@/housing/f0_hz + 10.0) decay_ms=44.0 brightness=0.65 alloy=gunsteel gain=0.18
+
+output = (whir_l + blast_c + crack_l + feed_l + barrel_l,
+          whir_r + blast_c + crack_r + feed_r + barrel_r)
+    : fx.chassis_chamber(9.0, 2600.0, @/mix/chamber_wet)
+    : fx.canyon_tail(12.0, @/mix/canyon_tail_s, 490.0, 240.0, @/mix/canyon_wet)
+    : fx.stereo_width(@/mix/stereo_width)
+    : par(i, 2, sb.safe_limit(1.20, 0.92))

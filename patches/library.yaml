@@ -202,6 +202,11 @@ entries:
     name: "yoy"
     source: "BuiltInScripts.ReferenceScripts"
     notes: "Stock reference patch exported from the in-code catalog."
+  - path: patches/haven/autocannon.aqua
+    family: haven
+    name: "autocannon"
+    source: "Haven mechanical SFX reference port"
+    notes: "Parameterized stereo Autocannon (AC2/5/8/10/20, UAC double-tap, BigCannon) with propellant muzzle-brake blast, supersonic N-wave crack, gunsteel breech recoil clank, and canyon tail."
   - path: patches/haven/erml_laser.aqua
     family: haven
     name: "erml_laser"
@@ -242,6 +247,16 @@ entries:
     name: "laser_cockpit_int"
     source: "Haven mechanical SFX reference port"
     notes: "Stereo muffled cockpit interior laser & interior pulse with bulkhead low-pass, hull modal resonance, and capacitor thump."
+  - path: patches/haven/lbx_scatter.aqua
+    family: haven
+    name: "lbx_scatter"
+    source: "Haven mechanical SFX reference port"
+    notes: "Parameterized stereo LBX Cluster/Flak Autocannon (LBX5/10/20) with staggered multi-pellet scatter-crack, heavy shotgun propellant concussion, shrapnel wash, breech recoil, and wide canyon tail."
+  - path: patches/haven/machine_gun.aqua
+    family: haven
+    name: "machine_gun"
+    source: "Haven mechanical SFX reference port"
+    notes: "Parameterized stereo Machine Gun & Ballistic AMS (LMG/MG/HMG, cockpit muffle, end/tail cues, point-defense AMS) with cyclic muzzle punch, bolt snap chatter, optional Gatling whir, and receiver stop clack."
   - path: patches/haven/ppc_cannon.aqua
     family: haven
     name: "ppc_cannon"
@@ -262,3 +277,8 @@ entries:
     name: "rail_gauss"
     source: "Haven mechanical SFX reference port"
     notes: "Parameterized stereo Gauss / Magnetic Railgun (Light/Standard/Sweetener) with coil pre-chirp, supersonic rail crack, chest-punching cannon blast, titanium rail clank, and canyon tail."
+  - path: patches/haven/rotary_cannon.aqua
+    family: haven
+    name: "rotary_cannon"
+    source: "Haven mechanical SFX reference port"
+    notes: "Parameterized stereo Rotary Autocannon (RAC5 burst & RAC barrel spin-up) with cyclic rotary muzzle barks, supersonic cracks, mechanical feed clatter, and multi-barrel cluster spin whir."

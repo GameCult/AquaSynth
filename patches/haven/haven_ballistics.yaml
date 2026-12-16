@@ -1,0 +1,779 @@
+version: 1
+family: haven-ballistics
+reference_root: "D:\\Google Drive\\Gamecult\\Aetheria\\Audio\\WIP & Ideas\\Haven\\MWO Soundpack"
+coverage_count: 50
+entries:
+  # --- 15 AC (Autocannons: AC2/5/8/10/20 & BigCannon) ---
+  - wav: "AC10.wav"
+    patch: "patches/haven/autocannon.aqua"
+    duration_s: 1.23
+    params:
+      /weapon/blast_hz: 118.0
+      /weapon/sub_end_hz: 44.0
+      /weapon/blast_dur_s: 0.24
+      /weapon/bark_hz: 390.0
+      /weapon/crack_hz: 3500.0
+      /weapon/breech_at_s: 0.068
+      /weapon/breech_mix: 0.72
+      /housing/f0_hz: 168.0
+      /mix/canyon_wet: 0.56
+      /mix/canyon_tail_s: 1.15
+  - wav: "AC10_1.wav"
+    patch: "patches/haven/autocannon.aqua"
+    duration_s: 1.81
+    params:
+      /weapon/blast_hz: 114.0
+      /weapon/sub_end_hz: 42.0
+      /weapon/blast_dur_s: 0.25
+      /weapon/bark_hz: 430.0
+      /weapon/crack_hz: 3350.0
+      /weapon/breech_at_s: 0.074
+      /weapon/breech_mix: 0.78
+      /housing/f0_hz: 160.0
+      /mix/canyon_wet: 0.62
+      /mix/canyon_tail_s: 1.65
+  - wav: "AC10_2.wav"
+    patch: "patches/haven/autocannon.aqua"
+    duration_s: 1.89
+    params:
+      /weapon/blast_hz: 110.0
+      /weapon/sub_end_hz: 40.0
+      /weapon/blast_dur_s: 0.26
+      /weapon/bark_hz: 410.0
+      /weapon/crack_hz: 3250.0
+      /weapon/breech_at_s: 0.078
+      /weapon/breech_mix: 0.75
+      /housing/f0_hz: 155.0
+      /mix/canyon_wet: 0.65
+      /mix/canyon_tail_s: 1.75
+  - wav: "AC20.wav"
+    patch: "patches/haven/autocannon.aqua"
+    duration_s: 2.29
+    params:
+      /weapon/blast_hz: 92.0
+      /weapon/sub_end_hz: 36.0
+      /weapon/blast_dur_s: 0.34
+      /weapon/bark_hz: 320.0
+      /weapon/crack_hz: 3100.0
+      /weapon/breech_at_s: 0.088
+      /weapon/breech_mix: 0.76
+      /housing/f0_hz: 142.0
+      /mix/canyon_wet: 0.70
+      /mix/canyon_tail_s: 2.15
+  - wav: "AC20_2019_5.wav"
+    patch: "patches/haven/autocannon.aqua"
+    duration_s: 3.18
+    params:
+      /weapon/blast_hz: 86.0
+      /weapon/sub_end_hz: 34.0
+      /weapon/blast_dur_s: 0.36
+      /weapon/bark_hz: 300.0
+      /weapon/crack_hz: 3250.0
+      /weapon/breech_at_s: 0.085
+      /weapon/breech_mix: 0.80
+      /housing/f0_hz: 136.0
+      /mix/canyon_wet: 0.76
+      /mix/canyon_tail_s: 2.95
+      /mix/stereo_width: 0.94
+  - wav: "AC5.wav"
+    patch: "patches/haven/autocannon.aqua"
+    duration_s: 1.02
+    params:
+      /weapon/blast_hz: 148.0
+      /weapon/sub_end_hz: 52.0
+      /weapon/blast_dur_s: 0.16
+      /weapon/bark_hz: 470.0
+      /weapon/crack_hz: 3850.0
+      /weapon/breech_at_s: 0.056
+      /weapon/breech_mix: 0.74
+      /housing/f0_hz: 196.0
+      /mix/canyon_wet: 0.48
+      /mix/canyon_tail_s: 0.92
+  - wav: "AC5_1.wav"
+    patch: "patches/haven/autocannon.aqua"
+    duration_s: 1.01
+    params:
+      /weapon/blast_hz: 154.0
+      /weapon/sub_end_hz: 56.0
+      /weapon/blast_dur_s: 0.14
+      /weapon/bark_hz: 520.0
+      /weapon/crack_hz: 3700.0
+      /weapon/breech_at_s: 0.050
+      /weapon/breech_mix: 0.62
+      /housing/f0_hz: 205.0
+      /mix/canyon_wet: 0.24
+      /mix/canyon_tail_s: 0.65
+      /mix/stereo_width: 0.42
+  - wav: "AC5_2.wav"
+    patch: "patches/haven/autocannon.aqua"
+    duration_s: 1.01
+    params:
+      /weapon/blast_hz: 146.0
+      /weapon/sub_end_hz: 54.0
+      /weapon/blast_dur_s: 0.16
+      /weapon/bark_hz: 500.0
+      /weapon/crack_hz: 3600.0
+      /weapon/breech_at_s: 0.058
+      /weapon/breech_mix: 0.68
+      /housing/f0_hz: 198.0
+      /mix/canyon_wet: 0.30
+      /mix/canyon_tail_s: 0.75
+      /mix/stereo_width: 0.48
+  - wav: "AC5_3.wav"
+    patch: "patches/haven/autocannon.aqua"
+    duration_s: 0.61
+    params:
+      /weapon/blast_hz: 162.0
+      /weapon/sub_end_hz: 60.0
+      /weapon/blast_dur_s: 0.11
+      /weapon/bark_hz: 560.0
+      /weapon/crack_hz: 4100.0
+      /weapon/breech_at_s: 0.045
+      /weapon/breech_mix: 0.58
+      /housing/f0_hz: 215.0
+      /mix/chamber_wet: 0.22
+      /mix/canyon_wet: 0.18
+      /mix/canyon_tail_s: 0.40
+      /mix/stereo_width: 0.45
+  - wav: "BigCannon1.wav"
+    patch: "patches/haven/autocannon.aqua"
+    duration_s: 3.03
+    params:
+      /weapon/blast_hz: 78.0
+      /weapon/sub_end_hz: 30.0
+      /weapon/blast_dur_s: 0.42
+      /weapon/bark_hz: 265.0
+      /weapon/crack_hz: 2800.0
+      /weapon/breech_at_s: 0.105
+      /weapon/breech_mix: 0.74
+      /housing/f0_hz: 124.0
+      /mix/canyon_wet: 0.80
+      /mix/canyon_tail_s: 2.90
+  - wav: "BigCannon2.wav"
+    patch: "patches/haven/autocannon.aqua"
+    duration_s: 3.18
+    params:
+      /weapon/blast_hz: 82.0
+      /weapon/sub_end_hz: 32.0
+      /weapon/blast_dur_s: 0.40
+      /weapon/bark_hz: 285.0
+      /weapon/crack_hz: 2950.0
+      /weapon/breech_at_s: 0.098
+      /weapon/breech_mix: 0.78
+      /housing/f0_hz: 130.0
+      /mix/canyon_wet: 0.82
+      /mix/canyon_tail_s: 3.05
+  - wav: "Clan AC8 Sept.wav"
+    patch: "patches/haven/autocannon.aqua"
+    duration_s: 1.88
+    params:
+      /weapon/blast_hz: 128.0
+      /weapon/sub_end_hz: 46.0
+      /weapon/blast_dur_s: 0.22
+      /weapon/bark_hz: 480.0
+      /weapon/crack_hz: 4400.0
+      /weapon/breech_at_s: 0.068
+      /weapon/breech_mix: 0.76
+      /housing/f0_hz: 184.0
+      /mix/canyon_wet: 0.62
+      /mix/canyon_tail_s: 1.75
+  - wav: "ClanAC2_Shorter.wav"
+    patch: "patches/haven/autocannon.aqua"
+    duration_s: 1.20
+    params:
+      /weapon/blast_hz: 172.0
+      /weapon/sub_end_hz: 58.0
+      /weapon/blast_dur_s: 0.13
+      /weapon/bark_hz: 590.0
+      /weapon/crack_hz: 4650.0
+      /weapon/breech_at_s: 0.048
+      /weapon/breech_mix: 0.70
+      /housing/f0_hz: 226.0
+      /mix/canyon_wet: 0.44
+      /mix/canyon_tail_s: 1.05
+  - wav: "Deep AC2sHORTER.wav"
+    patch: "patches/haven/autocannon.aqua"
+    duration_s: 1.20
+    params:
+      /weapon/blast_hz: 142.0
+      /weapon/sub_end_hz: 48.0
+      /weapon/blast_dur_s: 0.16
+      /weapon/bark_hz: 460.0
+      /weapon/crack_hz: 4300.0
+      /weapon/breech_at_s: 0.054
+      /weapon/breech_mix: 0.72
+      /housing/f0_hz: 192.0
+      /mix/canyon_wet: 0.48
+      /mix/canyon_tail_s: 1.10
+  - wav: "IS AC10.wav"
+    patch: "patches/haven/autocannon.aqua"
+    duration_s: 2.59
+    params:
+      /weapon/blast_hz: 112.0
+      /weapon/sub_end_hz: 40.0
+      /weapon/blast_dur_s: 0.28
+      /weapon/bark_hz: 380.0
+      /weapon/crack_hz: 3650.0
+      /weapon/breech_at_s: 0.080
+      /weapon/breech_mix: 0.80
+      /housing/f0_hz: 158.0
+      /mix/canyon_wet: 0.68
+      /mix/canyon_tail_s: 2.35
+
+  # --- 10 UAC (Ultra Autocannons: crisp double-tap / fast cyclic bursts) ---
+  - wav: "Clan UAC10.wav"
+    patch: "patches/haven/autocannon.aqua"
+    duration_s: 1.90
+    params:
+      /weapon/blast_hz: 118.0
+      /weapon/sub_end_hz: 44.0
+      /weapon/blast_dur_s: 0.22
+      /weapon/bark_hz: 460.0
+      /weapon/crack_hz: 4300.0
+      /weapon/breech_at_s: 0.062
+      /weapon/burst_gap_s: 0.095
+      /weapon/burst_mix: 0.88
+      /housing/f0_hz: 176.0
+      /mix/canyon_wet: 0.60
+      /mix/canyon_tail_s: 1.75
+  - wav: "CUAC10.wav"
+    patch: "patches/haven/autocannon.aqua"
+    duration_s: 0.79
+    params:
+      /weapon/blast_hz: 122.0
+      /weapon/sub_end_hz: 46.0
+      /weapon/blast_dur_s: 0.16
+      /weapon/bark_hz: 410.0
+      /weapon/crack_hz: 3500.0
+      /weapon/breech_at_s: 0.052
+      /weapon/burst_gap_s: 0.058
+      /weapon/burst_mix: 0.84
+      /housing/f0_hz: 178.0
+      /mix/canyon_wet: 0.34
+      /mix/canyon_tail_s: 0.65
+  - wav: "CUAC20_2.wav"
+    patch: "patches/haven/autocannon.aqua"
+    duration_s: 1.15
+    params:
+      /weapon/blast_hz: 96.0
+      /weapon/sub_end_hz: 38.0
+      /weapon/blast_dur_s: 0.22
+      /weapon/bark_hz: 350.0
+      /weapon/crack_hz: 3450.0
+      /weapon/breech_at_s: 0.065
+      /weapon/burst_gap_s: 0.072
+      /weapon/burst_mix: 0.94
+      /housing/f0_hz: 148.0
+      /mix/canyon_wet: 0.45
+      /mix/canyon_tail_s: 0.98
+  - wav: "UAC1.wav"
+    patch: "patches/haven/autocannon.aqua"
+    duration_s: 0.73
+    params:
+      /weapon/blast_hz: 138.0
+      /weapon/sub_end_hz: 48.0
+      /weapon/blast_dur_s: 0.14
+      /weapon/bark_hz: 450.0
+      /weapon/crack_hz: 3850.0
+      /weapon/breech_at_s: 0.048
+      /weapon/burst_gap_s: 0.056
+      /weapon/burst_mix: 0.86
+      /housing/f0_hz: 194.0
+      /mix/canyon_wet: 0.32
+      /mix/canyon_tail_s: 0.58
+  - wav: "UAC10_new.wav"
+    patch: "patches/haven/autocannon.aqua"
+    duration_s: 1.45
+    params:
+      /weapon/blast_hz: 120.0
+      /weapon/sub_end_hz: 44.0
+      /weapon/blast_dur_s: 0.20
+      /weapon/bark_hz: 430.0
+      /weapon/crack_hz: 4100.0
+      /weapon/breech_at_s: 0.058
+      /weapon/burst_gap_s: 0.064
+      /weapon/burst_mix: 0.78
+      /housing/f0_hz: 174.0
+      /mix/canyon_wet: 0.52
+      /mix/canyon_tail_s: 1.30
+  - wav: "UAC2.wav"
+    patch: "patches/haven/autocannon.aqua"
+    duration_s: 0.73
+    params:
+      /weapon/blast_hz: 152.0
+      /weapon/sub_end_hz: 52.0
+      /weapon/blast_dur_s: 0.13
+      /weapon/bark_hz: 480.0
+      /weapon/crack_hz: 3900.0
+      /weapon/breech_at_s: 0.048
+      /weapon/burst_gap_s: 0.055
+      /weapon/burst_mix: 0.88
+      /housing/f0_hz: 205.0
+      /mix/canyon_wet: 0.32
+      /mix/canyon_tail_s: 0.58
+  - wav: "UAC20 raw.wav"
+    patch: "patches/haven/autocannon.aqua"
+    duration_s: 1.76
+    params:
+      /weapon/blast_hz: 94.0
+      /weapon/sub_end_hz: 36.0
+      /weapon/blast_dur_s: 0.26
+      /weapon/bark_hz: 375.0
+      /weapon/crack_hz: 3950.0
+      /weapon/breech_at_s: 0.068
+      /weapon/burst_gap_s: 0.068
+      /weapon/burst_mix: 0.82
+      /housing/f0_hz: 146.0
+      /mix/canyon_wet: 0.56
+      /mix/canyon_tail_s: 1.55
+  - wav: "UAC20_new.wav"
+    patch: "patches/haven/autocannon.aqua"
+    duration_s: 2.29
+    params:
+      /weapon/blast_hz: 90.0
+      /weapon/sub_end_hz: 35.0
+      /weapon/blast_dur_s: 0.28
+      /weapon/bark_hz: 390.0
+      /weapon/crack_hz: 4450.0
+      /weapon/breech_at_s: 0.072
+      /weapon/burst_gap_s: 0.065
+      /weapon/burst_mix: 0.86
+      /housing/f0_hz: 142.0
+      /mix/canyon_wet: 0.64
+      /mix/canyon_tail_s: 2.05
+  - wav: "UAC3.wav"
+    patch: "patches/haven/autocannon.aqua"
+    duration_s: 0.82
+    params:
+      /weapon/blast_hz: 132.0
+      /weapon/sub_end_hz: 46.0
+      /weapon/blast_dur_s: 0.16
+      /weapon/bark_hz: 420.0
+      /weapon/crack_hz: 3750.0
+      /weapon/breech_at_s: 0.054
+      /weapon/burst_gap_s: 0.078
+      /weapon/burst_mix: 0.86
+      /housing/f0_hz: 188.0
+      /mix/canyon_wet: 0.36
+      /mix/canyon_tail_s: 0.68
+  - wav: "UAC5_new.wav"
+    patch: "patches/haven/autocannon.aqua"
+    duration_s: 1.38
+    params:
+      /weapon/blast_hz: 144.0
+      /weapon/sub_end_hz: 50.0
+      /weapon/blast_dur_s: 0.15
+      /weapon/bark_hz: 510.0
+      /weapon/crack_hz: 4550.0
+      /weapon/breech_at_s: 0.052
+      /weapon/burst_gap_s: 0.062
+      /weapon/burst_mix: 0.90
+      /housing/f0_hz: 196.0
+      /mix/canyon_wet: 0.48
+      /mix/canyon_tail_s: 1.20
+
+  # --- 12 LBX (Cluster / Flak / Shotgun Autocannons) ---
+  - wav: "ClanLBX7_2019.wav"
+    patch: "patches/haven/lbx_scatter.aqua"
+    duration_s: 1.58
+    params:
+      /weapon/blast_hz: 122.0
+      /weapon/sub_end_hz: 44.0
+      /weapon/blast_dur_s: 0.24
+      /weapon/bark_hz: 510.0
+      /weapon/crack_hz: 3850.0
+      /weapon/spread_ms: 30.0
+      /weapon/grit: 0.78
+      /housing/f0_hz: 158.0
+      /mix/canyon_wet: 0.58
+      /mix/canyon_tail_s: 1.45
+  - wav: "ClanLBX8_2019.wav"
+    patch: "patches/haven/lbx_scatter.aqua"
+    duration_s: 1.57
+    params:
+      /weapon/blast_hz: 118.0
+      /weapon/sub_end_hz: 42.0
+      /weapon/blast_dur_s: 0.25
+      /weapon/bark_hz: 490.0
+      /weapon/crack_hz: 3750.0
+      /weapon/spread_ms: 34.0
+      /weapon/grit: 0.80
+      /housing/f0_hz: 154.0
+      /mix/canyon_wet: 0.60
+      /mix/canyon_tail_s: 1.45
+  - wav: "ClanLBX9_2019.wav"
+    patch: "patches/haven/lbx_scatter.aqua"
+    duration_s: 1.58
+    params:
+      /weapon/blast_hz: 114.0
+      /weapon/sub_end_hz: 40.0
+      /weapon/blast_dur_s: 0.26
+      /weapon/bark_hz: 470.0
+      /weapon/crack_hz: 3950.0
+      /weapon/spread_ms: 36.0
+      /weapon/grit: 0.82
+      /housing/f0_hz: 150.0
+      /mix/canyon_wet: 0.60
+      /mix/canyon_tail_s: 1.45
+  - wav: "IS_LBX20_2.wav"
+    patch: "patches/haven/lbx_scatter.aqua"
+    duration_s: 2.02
+    params:
+      /weapon/blast_hz: 98.0
+      /weapon/sub_end_hz: 36.0
+      /weapon/blast_dur_s: 0.32
+      /weapon/bark_hz: 430.0
+      /weapon/crack_hz: 4100.0
+      /weapon/spread_ms: 42.0
+      /weapon/grit: 0.86
+      /housing/f0_hz: 138.0
+      /mix/canyon_wet: 0.68
+      /mix/canyon_tail_s: 1.90
+      /mix/stereo_width: 1.04
+  - wav: "ISLB10_2.wav"
+    patch: "patches/haven/lbx_scatter.aqua"
+    duration_s: 2.51
+    params:
+      /weapon/blast_hz: 116.0
+      /weapon/sub_end_hz: 40.0
+      /weapon/blast_dur_s: 0.28
+      /weapon/bark_hz: 460.0
+      /weapon/crack_hz: 3650.0
+      /weapon/spread_ms: 34.0
+      /weapon/grit: 0.78
+      /housing/f0_hz: 152.0
+      /mix/canyon_wet: 0.74
+      /mix/canyon_tail_s: 2.35
+  - wav: "LBX10.wav"
+    patch: "patches/haven/lbx_scatter.aqua"
+    duration_s: 2.22
+    params:
+      /weapon/blast_hz: 120.0
+      /weapon/sub_end_hz: 42.0
+      /weapon/blast_dur_s: 0.27
+      /weapon/bark_hz: 465.0
+      /weapon/crack_hz: 3500.0
+      /weapon/spread_ms: 32.0
+      /weapon/grit: 0.76
+      /housing/f0_hz: 156.0
+      /mix/canyon_wet: 0.70
+      /mix/canyon_tail_s: 2.10
+  - wav: "LBX20.wav"
+    patch: "patches/haven/lbx_scatter.aqua"
+    duration_s: 2.35
+    params:
+      /weapon/blast_hz: 102.0
+      /weapon/sub_end_hz: 38.0
+      /weapon/blast_dur_s: 0.32
+      /weapon/bark_hz: 440.0
+      /weapon/crack_hz: 3700.0
+      /weapon/spread_ms: 38.0
+      /weapon/grit: 0.82
+      /housing/f0_hz: 144.0
+      /mix/canyon_wet: 0.72
+      /mix/canyon_tail_s: 2.20
+  - wav: "New LB10_4.wav"
+    patch: "patches/haven/lbx_scatter.aqua"
+    duration_s: 2.71
+    params:
+      /weapon/blast_hz: 124.0
+      /weapon/sub_end_hz: 44.0
+      /weapon/blast_dur_s: 0.28
+      /weapon/bark_hz: 540.0
+      /weapon/crack_hz: 4350.0
+      /weapon/spread_ms: 35.0
+      /weapon/grit: 0.84
+      /housing/f0_hz: 162.0
+      /mix/canyon_wet: 0.74
+      /mix/canyon_tail_s: 2.50
+  - wav: "New LB10_5.wav"
+    patch: "patches/haven/lbx_scatter.aqua"
+    duration_s: 2.50
+    params:
+      /weapon/blast_hz: 118.0
+      /weapon/sub_end_hz: 42.0
+      /weapon/blast_dur_s: 0.29
+      /weapon/bark_hz: 500.0
+      /weapon/crack_hz: 3850.0
+      /weapon/spread_ms: 36.0
+      /weapon/grit: 0.80
+      /housing/f0_hz: 156.0
+      /mix/canyon_wet: 0.72
+      /mix/canyon_tail_s: 2.35
+  - wav: "New LB20_4.wav"
+    patch: "patches/haven/lbx_scatter.aqua"
+    duration_s: 3.53
+    params:
+      /weapon/blast_hz: 92.0
+      /weapon/sub_end_hz: 34.0
+      /weapon/blast_dur_s: 0.36
+      /weapon/bark_hz: 400.0
+      /weapon/crack_hz: 3650.0
+      /weapon/spread_ms: 46.0
+      /weapon/grit: 0.88
+      /housing/f0_hz: 136.0
+      /mix/canyon_wet: 0.82
+      /mix/canyon_tail_s: 3.30
+      /mix/stereo_width: 1.06
+  - wav: "New LB5_4.wav"
+    patch: "patches/haven/lbx_scatter.aqua"
+    duration_s: 2.27
+    params:
+      /weapon/blast_hz: 146.0
+      /weapon/sub_end_hz: 50.0
+      /weapon/blast_dur_s: 0.21
+      /weapon/bark_hz: 580.0
+      /weapon/crack_hz: 4200.0
+      /weapon/spread_ms: 26.0
+      /weapon/grit: 0.74
+      /housing/f0_hz: 184.0
+      /mix/canyon_wet: 0.68
+      /mix/canyon_tail_s: 2.10
+  - wav: "New LB5_6.wav"
+    patch: "patches/haven/lbx_scatter.aqua"
+    duration_s: 2.03
+    params:
+      /weapon/blast_hz: 142.0
+      /weapon/sub_end_hz: 48.0
+      /weapon/blast_dur_s: 0.22
+      /weapon/bark_hz: 540.0
+      /weapon/crack_hz: 3950.0
+      /weapon/spread_ms: 28.0
+      /weapon/grit: 0.76
+      /housing/f0_hz: 180.0
+      /mix/canyon_wet: 0.66
+      /mix/canyon_tail_s: 1.90
+
+  # --- 2 RAC (Rotary Autocannons: RAC5 burst + barrel spin-up) ---
+  - wav: "RAC5.wav"
+    patch: "patches/haven/rotary_cannon.aqua"
+    duration_s: 1.01
+    params:
+      /weapon/burst_dur_s: 0.68
+      /weapon/rpm_hz: 15.5
+      /weapon/spin_s: 0.75
+      /weapon/spin_lo_hz: 140.0
+      /weapon/spin_hi_hz: 460.0
+      /weapon/whir_mix: 0.22
+      /weapon/fire_mix: 1.00
+      /weapon/blast_hz: 132.0
+      /weapon/bark_hz: 460.0
+      /weapon/crack_hz: 3400.0
+      /housing/f0_hz: 178.0
+      /mix/canyon_wet: 0.45
+      /mix/canyon_tail_s: 0.95
+  - wav: "RAC_Spin2.wav"
+    patch: "patches/haven/rotary_cannon.aqua"
+    duration_s: 4.85
+    params:
+      /weapon/burst_dur_s: 0.10
+      /weapon/rpm_hz: 22.0
+      /weapon/spin_s: 4.65
+      /weapon/spin_lo_hz: 110.0
+      /weapon/spin_hi_hz: 620.0
+      /weapon/whir_mix: 1.15
+      /weapon/fire_mix: 0.00
+      /housing/f0_hz: 210.0
+      /mix/chamber_wet: 0.34
+      /mix/canyon_wet: 0.14
+      /mix/canyon_tail_s: 0.85
+
+  # --- 9 MG (Machine Guns: cyclic loops, cockpit muffle, end/tail cues) ---
+  - wav: "C_MG1 Muffle.wav"
+    patch: "patches/haven/machine_gun.aqua"
+    duration_s: 1.48
+    params:
+      /weapon/burst_dur_s: 1.47
+      /weapon/rpm_hz: 14.0
+      /weapon/blast_hz: 118.0
+      /weapon/sub_end_hz: 46.0
+      /weapon/bark_hz: 340.0
+      /weapon/crack_hz: 1850.0
+      /weapon/bolt_hz: 1200.0
+      /weapon/stop_at_s: 1.47
+      /weapon/stop_mix: 0.00
+      /weapon/bulkhead_hz: 520.0
+      /housing/f0_hz: 165.0
+      /mix/chamber_wet: 0.44
+      /mix/canyon_wet: 0.00
+      /mix/stereo_width: 0.48
+  - wav: "C_MG4 Muffle.wav"
+    patch: "patches/haven/machine_gun.aqua"
+    duration_s: 1.75
+    params:
+      /weapon/burst_dur_s: 1.74
+      /weapon/rpm_hz: 15.0
+      /weapon/blast_hz: 122.0
+      /weapon/sub_end_hz: 48.0
+      /weapon/bark_hz: 360.0
+      /weapon/crack_hz: 1950.0
+      /weapon/bolt_hz: 1280.0
+      /weapon/stop_at_s: 1.74
+      /weapon/stop_mix: 0.00
+      /weapon/bulkhead_hz: 580.0
+      /housing/f0_hz: 172.0
+      /mix/chamber_wet: 0.46
+      /mix/canyon_wet: 0.00
+      /mix/stereo_width: 0.52
+  - wav: "CLan MG end.wav"
+    patch: "patches/haven/machine_gun.aqua"
+    duration_s: 1.72
+    params:
+      /weapon/burst_dur_s: 0.08
+      /weapon/rpm_hz: 16.0
+      /weapon/blast_hz: 112.0
+      /weapon/sub_end_hz: 44.0
+      /weapon/bark_hz: 380.0
+      /weapon/crack_hz: 2400.0
+      /weapon/bolt_hz: 1650.0
+      /weapon/stop_at_s: 0.09
+      /weapon/stop_mix: 1.05
+      /weapon/bulkhead_hz: 2800.0
+      /housing/f0_hz: 175.0
+      /mix/chamber_wet: 0.34
+      /mix/canyon_wet: 0.52
+      /mix/canyon_tail_s: 1.45
+  - wav: "ClanMG3_fixed.wav"
+    patch: "patches/haven/machine_gun.aqua"
+    duration_s: 2.01
+    params:
+      /weapon/burst_dur_s: 2.00
+      /weapon/rpm_hz: 13.5
+      /weapon/blast_hz: 126.0
+      /weapon/sub_end_hz: 46.0
+      /weapon/bark_hz: 390.0
+      /weapon/crack_hz: 2650.0
+      /weapon/bolt_hz: 1850.0
+      /weapon/stop_at_s: 2.00
+      /weapon/stop_mix: 0.00
+      /weapon/bulkhead_hz: 3600.0
+      /housing/f0_hz: 190.0
+      /mix/canyon_wet: 0.28
+      /mix/canyon_tail_s: 0.85
+  - wav: "ClanMG7.wav"
+    patch: "patches/haven/machine_gun.aqua"
+    duration_s: 2.24
+    params:
+      /weapon/burst_dur_s: 2.22
+      /weapon/rpm_hz: 14.0
+      /weapon/blast_hz: 124.0
+      /weapon/sub_end_hz: 46.0
+      /weapon/bark_hz: 380.0
+      /weapon/crack_hz: 2600.0
+      /weapon/bolt_hz: 1800.0
+      /weapon/stop_at_s: 2.23
+      /weapon/stop_mix: 0.00
+      /weapon/bulkhead_hz: 3600.0
+      /housing/f0_hz: 188.0
+      /mix/canyon_wet: 0.28
+      /mix/canyon_tail_s: 0.90
+  - wav: "mgtail.wav"
+    patch: "patches/haven/machine_gun.aqua"
+    duration_s: 0.69
+    params:
+      /weapon/burst_dur_s: 0.05
+      /weapon/rpm_hz: 14.0
+      /weapon/blast_hz: 128.0
+      /weapon/sub_end_hz: 48.0
+      /weapon/bark_hz: 420.0
+      /weapon/crack_hz: 2800.0
+      /weapon/bolt_hz: 1950.0
+      /weapon/stop_at_s: 0.055
+      /weapon/stop_mix: 0.95
+      /weapon/bulkhead_hz: 3800.0
+      /housing/f0_hz: 198.0
+      /mix/canyon_wet: 0.36
+      /mix/canyon_tail_s: 0.55
+  - wav: "New MG_1 Tail.wav"
+    patch: "patches/haven/machine_gun.aqua"
+    duration_s: 0.70
+    params:
+      /weapon/burst_dur_s: 0.04
+      /weapon/rpm_hz: 16.0
+      /weapon/blast_hz: 148.0
+      /weapon/sub_end_hz: 54.0
+      /weapon/bark_hz: 520.0
+      /weapon/crack_hz: 3350.0
+      /weapon/bolt_hz: 2250.0
+      /weapon/stop_at_s: 0.045
+      /weapon/stop_mix: 0.92
+      /weapon/bulkhead_hz: 4600.0
+      /housing/f0_hz: 225.0
+      /mix/canyon_wet: 0.34
+      /mix/canyon_tail_s: 0.55
+  - wav: "New_MG 2 Tail.wav"
+    patch: "patches/haven/machine_gun.aqua"
+    duration_s: 0.62
+    params:
+      /weapon/burst_dur_s: 0.04
+      /weapon/rpm_hz: 16.0
+      /weapon/blast_hz: 156.0
+      /weapon/sub_end_hz: 56.0
+      /weapon/bark_hz: 560.0
+      /weapon/crack_hz: 3600.0
+      /weapon/bolt_hz: 2400.0
+      /weapon/stop_at_s: 0.045
+      /weapon/stop_mix: 0.96
+      /weapon/bulkhead_hz: 5200.0
+      /housing/f0_hz: 238.0
+      /mix/canyon_wet: 0.30
+      /mix/canyon_tail_s: 0.48
+  - wav: "New_MG 2.wav"
+    patch: "patches/haven/machine_gun.aqua"
+    duration_s: 2.16
+    params:
+      /weapon/burst_dur_s: 2.14
+      /weapon/rpm_hz: 15.0
+      /weapon/blast_hz: 142.0
+      /weapon/sub_end_hz: 50.0
+      /weapon/bark_hz: 510.0
+      /weapon/crack_hz: 3300.0
+      /weapon/bolt_hz: 2150.0
+      /weapon/stop_at_s: 2.15
+      /weapon/stop_mix: 0.00
+      /weapon/bulkhead_hz: 4600.0
+      /housing/f0_hz: 218.0
+      /mix/canyon_wet: 0.32
+      /mix/canyon_tail_s: 0.88
+
+  # --- 2 Ballistic AMS (High-RPM point-defense Gatling chatter) ---
+  - wav: "AMS3.wav"
+    patch: "patches/haven/machine_gun.aqua"
+    duration_s: 0.69
+    params:
+      /weapon/burst_dur_s: 0.68
+      /weapon/rpm_hz: 29.0
+      /weapon/blast_hz: 142.0
+      /weapon/sub_end_hz: 54.0
+      /weapon/bark_hz: 520.0
+      /weapon/crack_hz: 3200.0
+      /weapon/bolt_hz: 2100.0
+      /weapon/whir_mix: 0.28
+      /weapon/stop_at_s: 0.68
+      /weapon/stop_mix: 0.00
+      /weapon/bulkhead_hz: 3800.0
+      /housing/f0_hz: 225.0
+      /mix/chamber_wet: 0.24
+      /mix/canyon_wet: 0.08
+      /mix/canyon_tail_s: 0.30
+      /mix/stereo_width: 0.62
+  - wav: "amsTP.wav"
+    patch: "patches/haven/machine_gun.aqua"
+    duration_s: 0.69
+    params:
+      /weapon/burst_dur_s: 0.68
+      /weapon/rpm_hz: 32.0
+      /weapon/blast_hz: 154.0
+      /weapon/sub_end_hz: 58.0
+      /weapon/bark_hz: 580.0
+      /weapon/crack_hz: 3550.0
+      /weapon/bolt_hz: 2350.0
+      /weapon/whir_mix: 0.34
+      /weapon/stop_at_s: 0.68
+      /weapon/stop_mix: 0.00
+      /weapon/bulkhead_hz: 4400.0
+      /housing/f0_hz: 245.0
+      /mix/chamber_wet: 0.22
+      /mix/canyon_wet: 0.06
+      /mix/canyon_tail_s: 0.28
+      /mix/stereo_width: 0.68
