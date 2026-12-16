@@ -1,0 +1,64 @@
+// transient.lib — High-voltage arc crackle, electromagnetic snap, coil surge, pneumatic click.
+declare name "Haven Transients";
+declare version "0.3.0";
+
+ma = library("maths.lib");
+fi = library("filters.lib");
+no = library("noises.lib");
+aa = library("aanl.lib");
+sq = library("stage_seq.lib");
+
+// Seeded decorrelated white noise in [-1, 1] (avoids Faust CSE collapse of `no.noise`).
+noise_s(seed) = no.noise_env(seed).noise;
+
+// High-voltage arc crackle: sparse sharp micro-sparks + bright ionized snap.
+arc_crackle(density, brightness_hz, dur_s, seed, trig) = sig
+with {
+    n1 = noise_s(seed);
+    n2 = noise_s(seed + 131);
+    thresh = 1.0 - max(0.02, min(0.85, density)) * 0.45;
+    sparks = ((abs(n1) > thresh) * n2) : fi.svf.hp(min(0.42 * ma.SR, brightness_hz), 0.9);
+    snap = n1 : fi.svf.bp(min(0.42 * ma.SR, brightness_hz * 1.35), 1.3);
+    env = sq.exp_decay(max(0.002, dur_s * 0.35), trig);
+    sig = aa.tanh1((sparks * 2.6 + snap * 1.35) * env * 2.4) * env;
+};
+
+// Electromagnetic coil / rail whip-crack: ultra-fast chirp + high-impact supersonic crack.
+em_snap(f_hi, f_lo, snap_ms, seed, trig) = sig
+with {
+    tau = max(0.001, snap_ms * 0.001);
+    env = sq.exp_decay(tau, trig);
+    p_env = sq.exp_decay(tau * 0.35, trig);
+    freq = f_lo + (f_hi - f_lo) * p_env;
+    phase = (+(freq / ma.SR) : *(1.0 - trig) : ma.frac) ~ _;
+    chirp = sin(2.0 * ma.PI * phase + 0.5) * p_env;
+    crack = (noise_s(seed) : fi.svf.bp(min(0.42 * ma.SR, f_lo * 2.8), 1.2)) * env
+          + (noise_s(seed + 57) : fi.svf.hp(min(0.42 * ma.SR, f_hi * 0.45), 0.8)) * sq.exp_decay(tau * 0.55, trig) * 1.2;
+    sig = aa.tanh1((chirp * 1.45 + crack * 2.1) * 2.1) * env;
+};
+
+// Upward magnetic coil / capacitor charge ramp feeding cleanly into a main discharge.
+coil_charge(f_start, f_end, dur_s, seed, trig) = sig
+with {
+    ramp = sq.ramp_s(0.0, dur_s, trig);
+    gate = sq.gate_s(0.0, dur_s, trig);
+    freq = f_start + (f_end - f_start) * (ramp * ramp);
+    phase = (+(freq / ma.SR) : *(1.0 - trig) : ma.frac) ~ _;
+    fm = sin(2.0 * ma.PI * ma.frac(phase * 2.02)) * (0.6 + 1.4 * ramp);
+    buzz = sin(2.0 * ma.PI * phase + fm) * (0.25 + 0.75 * ramp);
+    sparks = (noise_s(seed) : fi.svf.bp(min(0.42 * ma.SR, freq * 2.2 + 500.0), 1.6)) * (0.3 + 0.9 * ramp);
+    sig = aa.tanh1((buzz * 0.9 + sparks * 0.85) * 1.4) * (ramp ^ 0.7) * gate;
+};
+
+// Pneumatic / mechanical latch click: crisp steel contact tick + shaped air vent hiss.
+pneumatic_click(click_hz, hiss_hz, hiss_ms, seed, trig) = sig
+with {
+    c_env = sq.exp_decay(0.0020, trig);
+    h_env = sq.ar_pow(0.0010, max(0.005, hiss_ms * 0.001), 1.8, trig);
+    n = noise_s(seed);
+    tick = (n : fi.svf.bp(min(0.42 * ma.SR, click_hz), 2.4)) * c_env * 2.9
+         + (n : fi.svf.hp(min(0.42 * ma.SR, click_hz * 1.25), 0.9)) * sq.exp_decay(0.0011, trig) * 1.5
+         + sin(2.0 * ma.PI * (+(click_hz * 0.52 / ma.SR) : *(1.0 - trig) : ma.frac) ~ _) * c_env * 0.42;
+    air = (noise_s(seed + 419) : fi.svf.bp(min(0.42 * ma.SR, hiss_hz), 1.35)) * h_env * 0.85;
+    sig = aa.tanh1((tick + air) * 1.6);
+};

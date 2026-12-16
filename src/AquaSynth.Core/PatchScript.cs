@@ -149,11 +149,17 @@ public static class PatchScript
         private readonly Dictionary<string, VocalNetwork> _vocalNetworksByName = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, string> _defaults = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, Dictionary<string, string>> _layerDefaults = new(StringComparer.OrdinalIgnoreCase);
+        private readonly List<DspImport> _dspImports = [];
+        private readonly List<PatchDspNode> _dspNodes = [];
         private PendingOperatorGraph? _pendingOperatorGraph;
+        private string? _dspOutput;
+        private int _outputChannels = 1;
+        private float? _durationSeconds;
+        private bool _softClipExplicit;
 
         public List<Voice> Voices { get; } = [];
         public List<OperatorGraph> OperatorGraphs => _operatorGraphs;
-        public bool HasOutput => Voices.Count > 0 || _spectralBanks.Count > 0 || _operatorGraphs.Count > 0 || _pendingOperatorGraph is not null;
+        public bool HasOutput => Voices.Count > 0 || _spectralBanks.Count > 0 || _operatorGraphs.Count > 0 || _pendingOperatorGraph is not null || !string.IsNullOrWhiteSpace(_dspOutput);
         private Repeat? Repeat { get; set; }
         private Playback Playback { get; set; } = new();
         private float Gain { get; set; } = 1;
@@ -204,16 +210,72 @@ public static class PatchScript
                 Playback = Playback,
                 Repeat = Repeat,
                 Gain = Gain,
-                SoftClip = SoftClip
+                SoftClip = SoftClip,
+                DspImports = _dspImports,
+                DspNodes = _dspNodes,
+                DspOutput = _dspOutput,
+                OutputChannels = _outputChannels,
+                DurationSeconds = _durationSeconds,
+                SoftClipExplicit = _softClipExplicit
             };
         }
 
         public void Apply(string statement, int line)
         {
-            var parts = statement.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-            var rawCommand = parts[0];
-            var command = CanonicalCommand(parts[0]);
-            var fields = ParseFields(parts.Skip(1), line);
+            var trimmed = statement.Trim();
+            var (rawCommand, rest) = SplitCommandAndBody(trimmed);
+            var command = CanonicalCommand(rawCommand);
+
+            switch (command)
+            {
+                case "lib":
+                    FlushPendingOperatorGraph();
+                    AddDspImport(rest, line);
+                    return;
+                case "fn":
+                    FlushPendingOperatorGraph();
+                    AddDspFunction(rest, line);
+                    return;
+                case "sig":
+                    FlushPendingOperatorGraph();
+                    AddDspSignal(rest, line);
+                    return;
+                case "faust":
+                    FlushPendingOperatorGraph();
+                    AddDspFaustBlock(rest, line);
+                    return;
+                case "output":
+                    FlushPendingOperatorGraph();
+                    SetDspOutput(rest, line);
+                    return;
+                case "carrier" when rawCommand.Equals("out", StringComparison.OrdinalIgnoreCase) &&
+                                    _pendingOperatorGraph is null &&
+                                    !LooksLikeKeyValueFields(rest):
+                    SetDspOutput(rest, line);
+                    return;
+                case "param":
+                    FlushPendingOperatorGraph();
+                    AddParameter(TokenizeFields(rest), line);
+                    return;
+                case "trigger":
+                    FlushPendingOperatorGraph();
+                    AddDspTrigger(TokenizeFields(rest), line);
+                    return;
+                case "stage":
+                    FlushPendingOperatorGraph();
+                    AddDspStage(TokenizeFields(rest), line);
+                    return;
+                case "housing":
+                    FlushPendingOperatorGraph();
+                    AddDspHousing(TokenizeFields(rest), line);
+                    return;
+                case "strike":
+                    FlushPendingOperatorGraph();
+                    AddDspStrike(TokenizeFields(rest), line);
+                    return;
+            }
+
+            var fields = ParseFields(TokenizeFields(rest), line);
             if (SfxrParams.Named(rawCommand) is { } namedParams)
             {
                 FlushPendingOperatorGraph();
@@ -460,7 +522,7 @@ public static class PatchScript
                     AddSfxrPatch(ParseSfxrCommand(fields, line));
                     break;
                 default:
-                    throw new PatchScriptException(line, $"unknown command `{parts[0]}`");
+                    throw new PatchScriptException(line, $"unknown command `{rawCommand}`");
             }
         }
 
@@ -2086,7 +2148,23 @@ public static class PatchScript
         private void ApplyPatch(IReadOnlyDictionary<string, string> fields, int line)
         {
             if (TryGetAny(fields, ["gain", "g"], out var gain)) Gain = ParseBoundFloat(gain, line, Gain, "/patch/gain");
-            if (TryGetAny(fields, ["soft_clip", "clip"], out var softClip)) SoftClip = ParseBool(softClip, line);
+            if (TryGetAny(fields, ["soft_clip", "clip"], out var softClip))
+            {
+                SoftClip = ParseBool(softClip, line);
+                _softClipExplicit = true;
+            }
+            if (TryGetAny(fields, ["channels", "ch"], out var channels))
+            {
+                var count = ParseInt(channels, line);
+                if (count < 1) throw new PatchScriptException(line, "patch channels must be at least 1");
+                _outputChannels = count;
+            }
+            if (TryGetAny(fields, ["duration", "dur"], out var duration))
+            {
+                var seconds = ParseFloat(duration, line);
+                if (seconds <= 0) throw new PatchScriptException(line, "patch duration must be greater than zero");
+                _durationSeconds = seconds;
+            }
             if (TryGetAny(fields, ["mode", "playback"], out var mode))
             {
                 var playbackMode = ParsePlaybackMode(mode, line);
@@ -2776,6 +2854,22 @@ public static class PatchScript
             _operatorGraphs.Add(graph);
         }
 
+        private void AddParameter(IReadOnlyList<string> tokens, int line)
+        {
+            Dictionary<string, string> fields;
+            if (tokens.Count > 0 && tokens[0].StartsWith('/') && !tokens[0].Contains('='))
+            {
+                fields = ParseFields(tokens.Skip(1), line);
+                fields["path"] = tokens[0];
+            }
+            else
+            {
+                fields = ParseFields(tokens, line);
+            }
+
+            AddParameter(fields, line);
+        }
+
         private void AddParameter(IReadOnlyDictionary<string, string> fields, int line)
         {
             var path = Required(fields, "path", line);
@@ -2819,6 +2913,326 @@ public static class PatchScript
                 GetAny(fields, ["unit"], ""),
                 GetAny(fields, ["rate", "automation", "automation_rate"], "control"),
                 GetAny(fields, ["notes", "note"], "")));
+        }
+
+        private void AddDspImport(string rest, int line)
+        {
+            var body = rest.Trim();
+            if (string.IsNullOrWhiteSpace(body))
+            {
+                throw new PatchScriptException(line, "lib requires a library path");
+            }
+
+            if (body.StartsWith('(') && body.EndsWith(')') && body.Length >= 2)
+            {
+                body = body[1..^1].Trim();
+            }
+
+            string path;
+            string? alias = null;
+            var eq = FindTopLevelEquals(body);
+            if (eq >= 0)
+            {
+                var tokens = TokenizeFields(body);
+                var firstLhs = body[..eq].Trim();
+                if (tokens.Count > 1 || firstLhs.Equals("path", StringComparison.OrdinalIgnoreCase) || firstLhs.Equals("alias", StringComparison.OrdinalIgnoreCase))
+                {
+                    var fields = ParseFields(tokens, line);
+                    path = RequiredAny(fields, ["path", "file", "lib"], line);
+                    if (TryGetAny(fields, ["alias", "as", "name"], out var aliasValue) && !string.IsNullOrWhiteSpace(aliasValue))
+                    {
+                        alias = aliasValue.Trim();
+                    }
+                }
+                else
+                {
+                    alias = firstLhs;
+                    path = UnquoteIfQuoted(body[(eq + 1)..].Trim());
+                }
+            }
+            else
+            {
+                path = UnquoteIfQuoted(body);
+            }
+
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                throw new PatchScriptException(line, "lib path cannot be empty");
+            }
+
+            if (!string.IsNullOrEmpty(alias) && !IsSimpleIdentifier(alias))
+            {
+                throw new PatchScriptException(line, $"invalid lib alias `{alias}`");
+            }
+
+            _dspImports.Add(new DspImport(path, string.IsNullOrEmpty(alias) ? null : alias));
+        }
+
+        private void AddDspTrigger(IReadOnlyList<string> tokens, int line)
+        {
+            string? positionalName = null;
+            string? positionalPath = null;
+            var fieldStart = 0;
+
+            if (tokens.Count > 0 && !tokens[0].Contains('='))
+            {
+                if (tokens[0].StartsWith('/'))
+                {
+                    positionalPath = tokens[0];
+                }
+                else
+                {
+                    positionalName = tokens[0];
+                }
+                fieldStart = 1;
+            }
+
+            var fields = ParseFields(tokens.Skip(fieldStart), line);
+            var controlPath = positionalPath ?? GetAny(fields, ["path", "control", "target"], "");
+            var name = positionalName ?? GetAny(fields, ["name", "n"], "");
+
+            if (string.IsNullOrWhiteSpace(controlPath))
+            {
+                controlPath = string.IsNullOrWhiteSpace(name) ? "/trigger" : "/" + name;
+            }
+            else if (!controlPath.StartsWith('/'))
+            {
+                throw new PatchScriptException(line, "trigger path must start with `/`");
+            }
+
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                var segment = controlPath.Split('/', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? "trigger";
+                name = SafeName(segment);
+            }
+
+            if (!IsSimpleIdentifier(name))
+            {
+                throw new PatchScriptException(line, $"invalid trigger identifier `{name}`");
+            }
+
+            if (TryGetAny(fields, ["auto"], out var autoRaw))
+            {
+                _ = ParseBool(autoRaw, line);
+            }
+
+            _dspNodes.Add(new PatchDspNode(PatchDspNodeKind.Trigger, name, "", ControlPath: controlPath, Fields: fields));
+        }
+
+        private void AddDspFunction(string rest, int line)
+        {
+            var body = rest.Trim();
+            if (body.EndsWith(';'))
+            {
+                body = body[..^1].TrimEnd();
+            }
+
+            var eq = FindTopLevelEquals(body);
+            if (eq <= 0)
+            {
+                throw new PatchScriptException(line, "fn requires `<name>(...) = <expr>`");
+            }
+
+            var lhs = body[..eq].Trim();
+            var rhs = body[(eq + 1)..].Trim();
+            if (string.IsNullOrWhiteSpace(rhs))
+            {
+                throw new PatchScriptException(line, "fn body cannot be empty");
+            }
+
+            string name;
+            string? parameters = null;
+            var openParen = lhs.IndexOf('(');
+            if (openParen >= 0)
+            {
+                if (!lhs.EndsWith(')'))
+                {
+                    throw new PatchScriptException(line, $"malformed fn signature `{lhs}`");
+                }
+                name = lhs[..openParen].Trim();
+                parameters = lhs[(openParen + 1)..^1].Trim();
+            }
+            else
+            {
+                name = lhs;
+            }
+
+            if (!IsSimpleIdentifier(name))
+            {
+                throw new PatchScriptException(line, $"invalid fn name `{name}`");
+            }
+
+            _dspNodes.Add(new PatchDspNode(PatchDspNodeKind.Function, name, rhs, Parameters: parameters));
+        }
+
+        private void AddDspSignal(string rest, int line)
+        {
+            var body = rest.Trim();
+            if (body.EndsWith(';'))
+            {
+                body = body[..^1].TrimEnd();
+            }
+
+            var eq = FindTopLevelEquals(body);
+            if (eq <= 0)
+            {
+                throw new PatchScriptException(line, "sig requires `<name> = <expr>`");
+            }
+
+            var lhs = body[..eq].Trim();
+            var rhs = body[(eq + 1)..].Trim();
+            if (string.IsNullOrWhiteSpace(rhs))
+            {
+                throw new PatchScriptException(line, "sig expression cannot be empty");
+            }
+
+            if (lhs.StartsWith('(') && lhs.EndsWith(')') && lhs.Length >= 2)
+            {
+                lhs = lhs[1..^1].Trim();
+            }
+
+            var targets = lhs.Split(',', StringSplitOptions.RemoveEmptyEntries)
+                .Select(static item => item.Trim())
+                .ToArray();
+            if (targets.Length == 0 || targets.Any(target => !IsSimpleIdentifier(target)))
+            {
+                throw new PatchScriptException(line, $"invalid sig target `{lhs}`");
+            }
+
+            _dspNodes.Add(new PatchDspNode(
+                PatchDspNodeKind.Signal,
+                targets[0],
+                rhs,
+                Parameters: targets.Length > 1 ? string.Join(",", targets) : null));
+        }
+
+        private void AddDspStage(IReadOnlyList<string> tokens, int line)
+        {
+            var (name, fields) = ParseNamedFields(tokens, line, "stage");
+            if (!IsSimpleIdentifier(name))
+            {
+                throw new PatchScriptException(line, $"invalid stage identifier `{name}`");
+            }
+
+            var trig = TryGetAny(fields, ["trig", "trigger"], out var trigValue)
+                ? trigValue
+                : DefaultTriggerName(line, "stage");
+            if (!HasAny(fields, "at", "dur", "duration"))
+            {
+                throw new PatchScriptException(line, $"stage `{name}` requires `at=` or `dur=`");
+            }
+
+            _dspNodes.Add(new PatchDspNode(PatchDspNodeKind.Stage, name, "", ControlPath: trig, Fields: fields));
+        }
+
+        private void AddDspHousing(IReadOnlyList<string> tokens, int line)
+        {
+            var (name, fields) = ParseNamedFields(tokens, line, "housing");
+            if (!IsSimpleIdentifier(name))
+            {
+                throw new PatchScriptException(line, $"invalid housing identifier `{name}`");
+            }
+
+            var inExpr = RequiredAny(fields, ["in", "input", "exciter", "src", "from"], line);
+            _ = RequiredAny(fields, ["f0", "freq", "frequency"], line);
+            if (TryGetAny(fields, ["alloy", "material"], out var alloy) &&
+                alloy.ToLowerInvariant() is not ("gunsteel" or "steel" or "titanium" or "aluminum" or "aluminium" or "brass" or "bronze" or "damped" or "composite"))
+            {
+                throw new PatchScriptException(line, $"unknown housing alloy `{alloy}`");
+            }
+
+            _dspNodes.Add(new PatchDspNode(PatchDspNodeKind.Housing, name, inExpr, Fields: fields));
+        }
+
+        private void AddDspStrike(IReadOnlyList<string> tokens, int line)
+        {
+            var (name, fields) = ParseNamedFields(tokens, line, "strike");
+            if (!IsSimpleIdentifier(name))
+            {
+                throw new PatchScriptException(line, $"invalid strike identifier `{name}`");
+            }
+
+            var kind = RequiredAny(fields, ["kind", "type"], line).ToLowerInvariant();
+            if (kind is not ("exciter" or "steel_exciter" or "clank" or "steel" or "chassis" or "pneumatic" or "latch" or "click" or "em_snap" or "snap" or "rail" or "arc" or "crackle" or "thump" or "mech_thump" or "cannon" or "blast"))
+            {
+                throw new PatchScriptException(line, $"unknown strike kind `{kind}`");
+            }
+
+            var trig = TryGetAny(fields, ["trig", "trigger"], out var trigValue)
+                ? trigValue
+                : DefaultTriggerName(line, "strike");
+
+            _dspNodes.Add(new PatchDspNode(PatchDspNodeKind.Strike, name, "", ControlPath: trig, Fields: fields));
+        }
+
+        private void AddDspFaustBlock(string rest, int line)
+        {
+            var body = rest.Trim();
+            if (!body.StartsWith('{') || !body.EndsWith('}') || body.Length < 2)
+            {
+                throw new PatchScriptException(line, "faust block must be wrapped in `{ ... }`");
+            }
+
+            var inner = body[1..^1].Trim();
+            if (string.IsNullOrWhiteSpace(inner))
+            {
+                return;
+            }
+
+            _dspNodes.Add(new PatchDspNode(PatchDspNodeKind.FaustBlock, $"faust_{_dspNodes.Count}", inner));
+        }
+
+        private void SetDspOutput(string rest, int line)
+        {
+            var expr = rest.Trim();
+            if (expr.StartsWith('='))
+            {
+                expr = expr[1..].Trim();
+            }
+            if (expr.EndsWith(';'))
+            {
+                expr = expr[..^1].TrimEnd();
+            }
+
+            if (string.IsNullOrWhiteSpace(expr))
+            {
+                throw new PatchScriptException(line, "output expression cannot be empty");
+            }
+
+            _dspOutput = expr;
+        }
+
+        private (string Name, Dictionary<string, string> Fields) ParseNamedFields(IReadOnlyList<string> tokens, int line, string command)
+        {
+            string? positionalName = null;
+            var fieldStart = 0;
+            if (tokens.Count > 0 && !tokens[0].Contains('='))
+            {
+                positionalName = tokens[0];
+                fieldStart = 1;
+            }
+
+            var fields = ParseFields(tokens.Skip(fieldStart), line);
+            var name = positionalName ?? Required(fields, "name", line);
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                throw new PatchScriptException(line, $"{command} requires a name");
+            }
+
+            return (name, fields);
+        }
+
+        private string DefaultTriggerName(int line, string command)
+        {
+            for (var i = _dspNodes.Count - 1; i >= 0; i--)
+            {
+                if (_dspNodes[i].Kind == PatchDspNodeKind.Trigger)
+                {
+                    return _dspNodes[i].Name;
+                }
+            }
+
+            throw new PatchScriptException(line, $"{command} requires `trig=` or a declared `trigger`");
         }
 
         private void AddControlSurface(IReadOnlyDictionary<string, string> fields, int line)
@@ -4244,6 +4658,245 @@ public static class PatchScript
         (["fm_index", "fmi"], ModTarget.FmIndex)
     ];
 
+    private static (string Command, string Body) SplitCommandAndBody(string statement)
+    {
+        if (statement.Length == 0)
+        {
+            return ("", "");
+        }
+
+        var end = 0;
+        while (end < statement.Length && (NetStandard21Compat.IsAsciiLetterOrDigit(statement[end]) || statement[end] is '_' or '-'))
+        {
+            end++;
+        }
+
+        if (end == 0)
+        {
+            var ws = statement.IndexOfAny([' ', '\t', '\n', '\r']);
+            return ws < 0 ? (statement, "") : (statement[..ws], statement[(ws + 1)..].Trim());
+        }
+
+        return (statement[..end], statement[end..].Trim());
+    }
+
+    private static List<string> TokenizeFields(string text)
+    {
+        var tokens = new List<string>();
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return tokens;
+        }
+
+        var current = new System.Text.StringBuilder();
+        var inQuotes = false;
+        var parenDepth = 0;
+        var bracketDepth = 0;
+        var braceDepth = 0;
+
+        for (var i = 0; i < text.Length; i++)
+        {
+            var ch = text[i];
+            if (inQuotes)
+            {
+                current.Append(ch);
+                if (ch == '\\' && i + 1 < text.Length)
+                {
+                    current.Append(text[++i]);
+                }
+                else if (ch == '"')
+                {
+                    inQuotes = false;
+                }
+                continue;
+            }
+
+            if (ch == '"')
+            {
+                inQuotes = true;
+                current.Append(ch);
+                continue;
+            }
+
+            switch (ch)
+            {
+                case '(':
+                    parenDepth++;
+                    current.Append(ch);
+                    continue;
+                case ')':
+                    if (parenDepth > 0) parenDepth--;
+                    current.Append(ch);
+                    continue;
+                case '[':
+                    bracketDepth++;
+                    current.Append(ch);
+                    continue;
+                case ']':
+                    if (bracketDepth > 0) bracketDepth--;
+                    current.Append(ch);
+                    continue;
+                case '{':
+                    braceDepth++;
+                    current.Append(ch);
+                    continue;
+                case '}':
+                    if (braceDepth > 0) braceDepth--;
+                    current.Append(ch);
+                    continue;
+            }
+
+            if (char.IsWhiteSpace(ch) && parenDepth == 0 && bracketDepth == 0 && braceDepth == 0)
+            {
+                if (current.Length > 0)
+                {
+                    tokens.Add(current.ToString());
+                    current.Clear();
+                }
+                continue;
+            }
+
+            current.Append(ch);
+        }
+
+        if (current.Length > 0)
+        {
+            tokens.Add(current.ToString());
+        }
+
+        return tokens;
+    }
+
+    private static bool LooksLikeKeyValueFields(string rest)
+    {
+        if (string.IsNullOrWhiteSpace(rest) || rest.StartsWith('='))
+        {
+            return false;
+        }
+
+        var tokens = TokenizeFields(rest);
+        return tokens.Count > 0 && tokens.All(token =>
+        {
+            var eq = FindTopLevelEquals(token);
+            return eq > 0 && IsSimpleIdentifier(token[..eq]);
+        });
+    }
+
+    private static int FindTopLevelEquals(string text)
+    {
+        var inQuotes = false;
+        var parenDepth = 0;
+        var bracketDepth = 0;
+        var braceDepth = 0;
+
+        for (var i = 0; i < text.Length; i++)
+        {
+            var ch = text[i];
+            if (inQuotes)
+            {
+                if (ch == '\\' && i + 1 < text.Length)
+                {
+                    i++;
+                }
+                else if (ch == '"')
+                {
+                    inQuotes = false;
+                }
+                continue;
+            }
+
+            if (ch == '"')
+            {
+                inQuotes = true;
+                continue;
+            }
+
+            switch (ch)
+            {
+                case '(':
+                    parenDepth++;
+                    continue;
+                case ')':
+                    if (parenDepth > 0) parenDepth--;
+                    continue;
+                case '[':
+                    bracketDepth++;
+                    continue;
+                case ']':
+                    if (bracketDepth > 0) bracketDepth--;
+                    continue;
+                case '{':
+                    braceDepth++;
+                    continue;
+                case '}':
+                    if (braceDepth > 0) braceDepth--;
+                    continue;
+            }
+
+            if (ch == '=' && parenDepth == 0 && bracketDepth == 0 && braceDepth == 0)
+            {
+                var prev = i > 0 ? text[i - 1] : '\0';
+                var next = i + 1 < text.Length ? text[i + 1] : '\0';
+                if (next == '=' || prev is '!' or '<' or '>')
+                {
+                    if (next == '=') i++;
+                    continue;
+                }
+
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private static bool IsSimpleIdentifier(string value)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return false;
+        }
+
+        if (!(NetStandard21Compat.IsAsciiLetter(value[0]) || value[0] == '_'))
+        {
+            return false;
+        }
+
+        for (var i = 1; i < value.Length; i++)
+        {
+            if (!(NetStandard21Compat.IsAsciiLetterOrDigit(value[i]) || value[i] == '_'))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static string UnquoteIfQuoted(string value)
+    {
+        if (value.Length < 2 || value[0] != '"' || value[^1] != '"')
+        {
+            return value;
+        }
+
+        for (var i = 1; i < value.Length - 1; i++)
+        {
+            if (value[i] == '\\' && i + 1 < value.Length - 1)
+            {
+                i++;
+                continue;
+            }
+
+            if (value[i] == '"')
+            {
+                return value;
+            }
+        }
+
+        return value[1..^1].Replace("\\\"", "\"").Replace("\\\\", "\\");
+    }
+
     private static Dictionary<string, string> ParseFields(IEnumerable<string> tokens, int line)
     {
         var fields = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -4254,7 +4907,7 @@ public static class PatchScript
             {
                 throw new PatchScriptException(line, $"bad field `{token}`");
             }
-            fields[CanonicalField(split[0])] = split[1];
+            fields[CanonicalField(split[0])] = UnquoteIfQuoted(split[1]);
         }
         return fields;
     }
@@ -4336,6 +4989,15 @@ public static class PatchScript
         "operator" or "op" => "operator",
         "route" or "edge" => "route",
         "carrier" or "out" => "carrier",
+        "lib" or "import" => "lib",
+        "trigger" or "trig" => "trigger",
+        "fn" => "fn",
+        "sig" or "signal" => "sig",
+        "stage" => "stage",
+        "housing" => "housing",
+        "strike" => "strike",
+        "faust" => "faust",
+        "output" or "process" or "master" => "output",
         "mod" or "wob" or "wobble" or "bus" => "mod",
         "lfo" or "control" => "control",
         "param" or "parameter" => "param",

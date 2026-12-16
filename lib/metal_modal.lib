@@ -1,0 +1,62 @@
+// metal_modal.lib — Inharmonic gunsteel/titanium modal bank, exciters, and ratcheting slides.
+declare name "Haven Metal Modal";
+declare version "0.3.0";
+
+ma = library("maths.lib");
+ba = library("basics.lib");
+fi = library("filters.lib");
+aa = library("aanl.lib");
+tr = library("transient.lib");
+sb = library("sub_punch.lib");
+sq = library("stage_seq.lib");
+
+// 8-mode stiff gunsteel/titanium modal resonator bank (fast upper-mode damping, no bell chime).
+modal_bank(f0, decay_ms, brightness, exciter) = modes :> *(0.45)
+with {
+    ratios = (1.0, 1.47, 2.09, 2.56, 3.31, 4.18, 5.19, 6.42);
+    gains  = (1.0, 0.84, 0.72, 0.58, 0.48, 0.36, 0.28, 0.20);
+    base_q = max(3.0, min(55.0, f0 * decay_ms * 0.0014));
+    mode(i) = exciter : fi.svf.bp(fc, q) * (g * tilt)
+    with {
+        r = ba.take(i + 1, ratios);
+        g = ba.take(i + 1, gains);
+        fc = min(0.42 * ma.SR, f0 * r);
+        q = max(2.5, base_q / (1.0 + 0.55 * i));
+        tilt = pow(1.0 / (1.0 + 0.16 * i), max(0.0, 1.35 - brightness));
+    };
+    modes = par(i, 8, mode(i));
+};
+
+// Multi-bounce steel-on-steel strike exciter + contact click (for feeding a shared modal housing).
+strike_exciter(contact_hz, seed, trig) = imp, contact
+with {
+    t2 = sq.at_s(0.0055, trig);
+    t3 = sq.at_s(0.0135, trig);
+    n = tr.noise_s(seed);
+    imp = (sq.exp_decay(0.0016, trig) + 0.65 * sq.exp_decay(0.0014, t2) + 0.38 * sq.exp_decay(0.0012, t3)) * (0.25 + 0.75 * n);
+    contact = (n : fi.svf.bp(min(0.42 * ma.SR, contact_hz), 1.1)) * sq.exp_decay(0.0045, trig) * 1.45;
+};
+
+// Standalone heavy damped steel housing clank (uses modal_bank + strike_exciter + mech_thump).
+chassis_clank(f0, decay_ms, grit, seed, trig) = sig
+with {
+    ex = strike_exciter(f0 * 9.5, seed, trig);
+    ring = (ex : _, !) : modal_bank(f0, decay_ms, 0.75 + 0.35 * grit);
+    contact = (ex : !, _);
+    thud = sb.mech_thump(max(48.0, f0 * 0.48), decay_ms * 0.00055, seed + 89, trig) * 0.78;
+    sig = aa.tanh1((ring * 1.15 + contact + thud) * (1.25 + grit * 1.2));
+};
+
+// Frictional metal-on-metal breech slide with mechanical gear/detent ratchet ticks.
+slide_scrape(f_center, dur_s, seed, gate) = sig
+with {
+    env = sq.asr_exp(0.012, 0.04, gate);
+    n_main = tr.noise_s(seed);
+    n_mod = tr.noise_s(seed + 733) : fi.lowpass(2, 42.0);
+    n_fast = tr.noise_s(seed + 911);
+    ratchet = ((abs(n_fast) > 0.92) * (n_main : fi.svf.bp(min(0.42 * ma.SR, f_center * 3.1), 2.2))) * 2.6;
+    f_sweep = min(0.4 * ma.SR, max(90.0, f_center * (0.75 + 0.55 * n_mod)));
+    scrape = (n_main : fi.svf.bp(f_sweep, 2.4)) * 0.85
+           + (n_main : fi.svf.bp(min(0.42 * ma.SR, f_sweep * 2.5), 3.0)) * 0.6;
+    sig = aa.tanh1((scrape + ratchet) * env * 1.85) * env;
+};

@@ -1,0 +1,43 @@
+// space.lib — Stereo width, tight chassis/cockpit chamber, and dark outdoor canyon tail.
+declare name "Haven Space";
+declare version "0.3.0";
+
+ma = library("maths.lib");
+de = library("delays.lib");
+fi = library("filters.lib");
+re = library("reverbs.lib");
+
+// Mid/Side stereo width control.
+stereo_width(w, l, r) = (mid + side * w), (mid - side * w)
+with {
+    mid = 0.5 * (l + r);
+    side = 0.5 * (l - r);
+};
+
+// Tight metallic chassis / cockpit chamber: asymmetric short stereo reflections + damped diffuse bloom.
+chassis_chamber(room_ms, damp_hz, wet, l, r) = (l + wl * wet), (r + wr * wet)
+with {
+    tap(ms, g, x) = de.delay(8192, min(8191, max(1, int(ms * 0.001 * ma.SR))), x) * g;
+    er_l = tap(room_ms * 0.19, 0.55, l) - tap(room_ms * 0.31, 0.44, r) + tap(room_ms * 0.53, 0.34, l) - tap(room_ms * 0.79, 0.25, r);
+    er_r = tap(room_ms * 0.23, 0.55, r) - tap(room_ms * 0.37, 0.44, l) + tap(room_ms * 0.61, 0.34, r) - tap(room_ms * 0.89, 0.25, l);
+    rev = (l * 0.85 + er_l * 0.5, r * 0.85 + er_r * 0.5)
+        : re.zita_rev1_stereo(room_ms * 0.18, 180.0, damp_hz, 0.20, 0.14, 48000.0);
+    wl = (er_l * 0.72 + (rev : _, !) * 1.35) : fi.lowpass(1, damp_hz);
+    wr = (er_r * 0.72 + (rev : !, _) * 1.35) : fi.lowpass(1, damp_hz);
+};
+
+// Wide dark outdoor canyon tail: smeared ridge reflections feeding long low-passed FDN thunder.
+canyon_tail(predelay_ms, tail_s, damp_hz, slap_ms, wet, l, r) = (l + wl * wet), (r + wr * wet)
+with {
+    dark_l = l : fi.lowpass(2, damp_hz);
+    dark_r = r : fi.lowpass(2, damp_hz);
+    tap(ms, fc, g, x) = de.delay(131072, min(131071, max(1, int(ms * 0.001 * ma.SR))), x) * g : fi.lowpass(2, fc);
+    ridge_l = tap(slap_ms * 0.55, 480.0, 0.22, dark_l) + tap(slap_ms * 1.00, 340.0, 0.17, dark_r) + tap(slap_ms * 1.64, 240.0, 0.11, dark_l);
+    ridge_r = tap(slap_ms * 0.64, 460.0, 0.22, dark_r) + tap(slap_ms * 1.15, 325.0, 0.16, dark_l) + tap(slap_ms * 1.81, 230.0, 0.10, dark_r);
+    smear_l = ridge_l : fi.allpass_comb(4096, 1187, 0.52) : fi.allpass_comb(4096, 1741, 0.45);
+    smear_r = ridge_r : fi.allpass_comb(4096, 1303, 0.52) : fi.allpass_comb(4096, 1877, 0.45);
+    rev = (dark_l + smear_l * 0.75, dark_r + smear_r * 0.75)
+        : re.zita_rev1_stereo(predelay_ms, 115.0, min(680.0, damp_hz), tail_s, tail_s * 0.62, 48000.0);
+    wl = (rev : _, !) * 4.2 + smear_l * 0.55;
+    wr = (rev : !, _) * 4.2 + smear_r * 0.55;
+};

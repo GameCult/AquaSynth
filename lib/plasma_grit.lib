@@ -1,0 +1,56 @@
+// plasma_grit.lib — Turbulent low-mid reactor roar, waveguide FM buzz, sizzle, cool-down whine.
+declare name "Haven Plasma Grit";
+declare version "0.3.0";
+
+ma = library("maths.lib");
+os = library("oscillators.lib");
+fi = library("filters.lib");
+aa = library("aanl.lib");
+tr = library("transient.lib");
+sb = library("sub_punch.lib");
+sq = library("stage_seq.lib");
+
+// Turbulent low-mid reactor growl + moving waveguide formants (irregular plasma arc turbulence).
+plasma_roar(f0, grit, seed, trig, gate) = sig
+with {
+    env = sq.asr_exp(0.015, 0.055, gate);
+    jitter = tr.noise_s(seed) : fi.lowpass(2, 46.0);
+    turbulence = tr.noise_s(seed + 193) : fi.lowpass(2, 18.0);
+    sag = sq.exp_decay(0.32, trig);
+    f_mod = f0 * (0.90 + 0.18 * sag + 0.12 * jitter);
+    fm = os.osc(f_mod * 2.02) * (f_mod * (0.55 + 1.45 * grit));
+    core = os.sawtooth(max(24.0, f_mod + fm * 0.30)) + 0.95 * os.square(f_mod * 0.5);
+    am = 0.78 + 0.38 * turbulence + 0.18 * (tr.noise_s(seed + 317) : fi.lowpass(2, 95.0));
+    low_body = (core * am) : fi.lowpass(2, 165.0 + 210.0 * grit);
+    formant1 = (core * am) : fi.svf.bp(min(0.4 * ma.SR, 290.0 + 260.0 * sag + 110.0 * turbulence), 2.1) * 1.05;
+    formant2 = (core * am) : fi.svf.bp(min(0.4 * ma.SR, 840.0 + 480.0 * sag - 180.0 * jitter), 2.4) * 0.62;
+    sig = (low_body * 1.15 + formant1 + formant2) : sb.asym_sat(1.6 + 1.2 * grit, 0.24) : *(env);
+};
+
+// Focused ionized waveguide sizzle & crackling spark bursts (less static wash, hotter arc sear).
+plasma_sizzle(f_sweep_start, f_sweep_end, dur_s, seed, trig, gate) = sig
+with {
+    env = sq.asr_exp(0.008, 0.055, gate);
+    prog = sq.exp_decay(max(0.05, dur_s * 0.38), trig);
+    n1 = tr.noise_s(seed);
+    n2 = tr.noise_s(seed + 509) : fi.lowpass(2, 22.0);
+    fc = min(0.42 * ma.SR, max(350.0, f_sweep_end + (f_sweep_start - f_sweep_end) * prog + 340.0 * n2));
+    sparks = ((abs(n1) > 0.72) * 2.4 + 0.22) * n1;
+    band_hi = sparks : fi.svf.bp(fc, 1.85);
+    band_arc = (os.sawtooth(132.0 + 105.0 * prog + 32.0 * n2)) : fi.svf.bp(min(0.4 * ma.SR, fc * 0.45), 2.4);
+    sig = (aa.tanh1((band_hi * 1.45 + band_arc * 1.25) * (1.05 + 0.85 * prog)) : fi.dcblockerat(18)) * env;
+};
+
+// Sharp downward thermal cool-down turbine drop + ozone vent hiss at beam cutoff.
+cooldown_whine(f_start, f_end, dur_s, seed, trig) = sig
+with {
+    tau = max(0.03, dur_s * 0.34);
+    p_env = sq.exp_decay(tau, trig);
+    a_env = sq.ar_pow(0.004, dur_s, 2.3, trig);
+    freq = f_end + (f_start - f_end) * p_env;
+    phase = (+(freq / ma.SR) : *(1.0 - trig) : ma.frac) ~ _;
+    fm = sin(2.0 * ma.PI * ma.frac(phase * 2.03)) * 0.42;
+    whine = sin(2.0 * ma.PI * phase + fm) * 0.72;
+    vent = (tr.noise_s(seed) : fi.svf.bp(min(0.42 * ma.SR, freq * 1.55 + 300.0), 1.4)) * 0.85;
+    sig = (aa.tanh1((whine + vent) * 1.4) : fi.dcblockerat(18)) * a_env;
+};

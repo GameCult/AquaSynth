@@ -1,0 +1,69 @@
+# Haven-style 3-stage Heavy Mech Reload — stereo modular .aqua port
+patch channels=2 duration=1.25
+
+lib sq="stage_seq.lib"
+lib tr="transient.lib"
+lib sb="sub_punch.lib"
+lib mm="metal_modal.lib"
+lib fx="space.lib"
+
+trigger t0 path=/trigger
+
+param /housing/recv_f0_hz default=150.0 min=70.0 max=300.0 step=1.0
+param /housing/bolt_f0_hz default=262.0 min=120.0 max=480.0 step=1.0
+param /weapon/slide_hz default=650.0 min=250.0 max=1400.0 step=5.0
+param /mix/chamber_wet default=0.65 min=0.0 max=1.0 step=0.01
+param /mix/stereo_width default=1.38 min=0.0 max=2.0 step=0.01
+
+stage unlatch at=0.044 trig=t0
+stage eject at=0.148 trig=t0
+stage slide at=0.190 dur=0.480 trig=t0
+stage catch at=0.692 trig=t0
+stage slam at=0.728 trig=t0
+stage lock at=0.835 trig=t0
+stage pin at=0.955 trig=t0
+
+# Excite shared heavy receiver housing (unlatch, insert slam, final bolt lock)
+sig ex_recv_l, ex_recv_r = (mm.strike_exciter(1750, 22, unlatch_trig) : (*(1.05), *(0.90)))
+    , (mm.strike_exciter(1380, 66, slam_trig) : (*(1.32), *(1.15)))
+    , (mm.strike_exciter(2220, 77, lock_trig) : (*(1.22), *(1.05)))
+    :> (_, _)
+
+sig thumps = sb.mech_thump(90.0, 0.075, 29, unlatch_trig) * 0.78
+    + sb.mech_thump(78.0, 0.115, 68, slam_trig) * 1.05
+    + sb.mech_thump(102.0, 0.088, 79, lock_trig) * 0.92
+
+housing recv_body_l in=ex_recv_l f0=@/housing/recv_f0_hz decay_ms=108.0 brightness=0.96 alloy=gunsteel
+housing recv_body_r in=ex_recv_l f0=(@/housing/recv_f0_hz + 14.0) decay_ms=112.0 brightness=0.94 alloy=gunsteel
+
+sig recv_l = recv_body_l + ex_recv_r + thumps
+sig recv_r = (recv_body_r + ex_recv_r) * 0.96 + thumps * 0.88
+
+# Excite crisp bolt/latch assembly (eject bounce, catch)
+sig ex_bolt_l, ex_bolt_r = (mm.strike_exciter(2650, 33, eject_trig) : (*(0.78), *(0.74)))
+    , (mm.strike_exciter(2950, 55, catch_trig) : (*(0.90), *(0.85)))
+    :> (_, _)
+
+housing bolt_body_l in=ex_bolt_l f0=@/housing/bolt_f0_hz decay_ms=72.0 brightness=1.05 alloy=gunsteel
+housing bolt_body_r in=ex_bolt_l f0=(@/housing/bolt_f0_hz + 19.0) decay_ms=70.0 brightness=1.05 alloy=gunsteel
+
+sig bolt_l = bolt_body_l + ex_bolt_r
+sig bolt_r = bolt_body_r + ex_bolt_r
+
+# Pneumatic ticks + quiet ratcheting slide friction
+sig pneu_l = tr.pneumatic_click(2250, 1850, 30, 11, t0) * 0.95
+    + tr.pneumatic_click(2650, 2100, 22, 55, catch_trig) * 0.78
+    + tr.pneumatic_click(2050, 2800, 42, 88, lock_trig) * 0.72
+    + tr.pneumatic_click(3150, 1650, 18, 99, pin_trig) * 0.58
+sig pneu_r = tr.pneumatic_click(2410, 1980, 30, 12, t0) * 0.90
+    + tr.pneumatic_click(2520, 1980, 22, 56, catch_trig) * 0.76
+    + tr.pneumatic_click(2190, 2940, 42, 89, lock_trig) * 0.74
+    + tr.pneumatic_click(3310, 1740, 18, 98, pin_trig) * 0.55
+
+sig slide_l = mm.slide_scrape(@/weapon/slide_hz, 0.48, 44, slide_gate) * 0.085
+sig slide_r = mm.slide_scrape(@/weapon/slide_hz + 80.0, 0.48, 45, slide_gate) * 0.085
+
+output = (recv_l + bolt_l + pneu_l + slide_l, recv_r + bolt_r + pneu_r + slide_r)
+    : fx.chassis_chamber(14.5, 2550.0, @/mix/chamber_wet)
+    : fx.stereo_width(@/mix/stereo_width)
+    : par(i, 2, sb.safe_limit(1.48, 0.92))

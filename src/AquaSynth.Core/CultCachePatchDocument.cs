@@ -178,7 +178,10 @@ public static class CultCachePatchDocumentCatalog
         new("patches/wobble-bass/growl.aqua", "wobble-bass", "growl", "BuiltInScripts.ReferenceScripts", "Stock reference patch exported from the in-code catalog."),
         new("patches/wobble-bass/neuro.aqua", "wobble-bass", "neuro", "BuiltInScripts.ReferenceScripts", "Stock reference patch exported from the in-code catalog."),
         new("patches/wobble-bass/talker.aqua", "wobble-bass", "talker", "BuiltInScripts.ReferenceScripts", "Stock reference patch exported from the in-code catalog."),
-        new("patches/wobble-bass/yoy.aqua", "wobble-bass", "yoy", "BuiltInScripts.ReferenceScripts", "Stock reference patch exported from the in-code catalog.")
+        new("patches/wobble-bass/yoy.aqua", "wobble-bass", "yoy", "BuiltInScripts.ReferenceScripts", "Stock reference patch exported from the in-code catalog."),
+        new("patches/haven/erml_laser.aqua", "haven", "erml_laser", "Haven mechanical SFX reference port", "Stereo Extended Range Medium Laser with stage triggers, housing modal resonators, plasma roar/sizzle, and cooldown whine."),
+        new("patches/haven/heavy_gauss.aqua", "haven", "heavy_gauss", "Haven mechanical SFX reference port", "Stereo Heavy Gauss Rifle with coil charge, pneumatic click, dual cannon blast, titanium rail clank, and canyon tail."),
+        new("patches/haven/heavy_reload.aqua", "haven", "heavy_reload", "Haven mechanical SFX reference port", "Stereo 3-stage Heavy Mech Reload with timed multi-bounce strikes feeding shared receiver and bolt modal housings.")
     ];
 
     public static readonly IReadOnlyList<CultCachePatchClaimCard> PatchClaims =

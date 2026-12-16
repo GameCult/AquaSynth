@@ -898,6 +898,27 @@ public sealed record Voice
     public float Gain { get; init; } = 0.2f;
 }
 
+public sealed record DspImport(string Path, string? Alias = null);
+
+public enum PatchDspNodeKind
+{
+    Trigger,
+    Function,
+    Signal,
+    Stage,
+    Housing,
+    Strike,
+    FaustBlock
+}
+
+public sealed record PatchDspNode(
+    PatchDspNodeKind Kind,
+    string Name,
+    string Expression,
+    string? Parameters = null,
+    string? ControlPath = null,
+    IReadOnlyDictionary<string, string>? Fields = null);
+
 public sealed record SynthPatch
 {
     public IReadOnlyList<Voice> Voices { get; init; } = Array.Empty<Voice>();
@@ -939,4 +960,11 @@ public sealed record SynthPatch
     public Repeat? Repeat { get; init; }
     public float Gain { get; init; } = 1;
     public bool SoftClip { get; init; } = true;
+    public IReadOnlyList<DspImport> DspImports { get; init; } = Array.Empty<DspImport>();
+    public IReadOnlyList<PatchDspNode> DspNodes { get; init; } = Array.Empty<PatchDspNode>();
+    public string? DspOutput { get; init; }
+    public int OutputChannels { get; init; } = 1;
+    public float? DurationSeconds { get; init; }
+    public bool SoftClipExplicit { get; init; }
+    public bool HasOutput => Voices.Count > 0 || SpectralBanks.Count > 0 || OperatorGraphs.Count > 0 || !string.IsNullOrWhiteSpace(DspOutput);
 }

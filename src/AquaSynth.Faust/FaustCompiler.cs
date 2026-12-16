@@ -16,7 +16,10 @@ public enum FaustTargetLanguage
     WebAssemblyText
 }
 
-public sealed record FaustCompileOptions(FaustTargetLanguage Language, string OutputPath);
+public sealed record FaustCompileOptions(
+    FaustTargetLanguage Language,
+    string OutputPath,
+    IReadOnlyList<string>? LibrarySearchPaths = null);
 
 public sealed record FaustValidation(string Command, bool Success, int? StatusCode, string Stdout, string Stderr);
 
@@ -24,7 +27,8 @@ public sealed record FaustWebAssemblyCompileOptions(
     string OutputDirectory,
     string BaseName = "aquasynth_patch",
     bool Stereo = false,
-    int SampleRate = 48000);
+    int SampleRate = 48000,
+    IReadOnlyList<string>? LibrarySearchPaths = null);
 
 public sealed record FaustWebAssemblyManifest(
     string Name,
@@ -37,9 +41,64 @@ public sealed record FaustWebAssemblyManifest(
     string Stdout,
     string Stderr);
 
-public sealed record FaustRenderOptions(int SampleRate = 44100, float DurationSeconds = 1);
+public sealed record FaustRenderOptions(
+    int SampleRate = 44100,
+    float DurationSeconds = 1,
+    IReadOnlyList<string>? LibrarySearchPaths = null);
 
 public sealed record FaustRender(float[] Samples, int SampleRate, string Command, string Stdout, string Stderr);
+
+internal static class FaustLibrarySearchPaths
+{
+    public static IReadOnlyList<string> Resolve(IReadOnlyList<string>? explicitPaths, string? sharePath = null)
+    {
+        var result = new List<string>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        void AddCandidate(string? dir)
+        {
+            if (string.IsNullOrWhiteSpace(dir))
+            {
+                return;
+            }
+
+            var full = Path.GetFullPath(dir.Trim());
+            if (Directory.Exists(full) && seen.Add(full))
+            {
+                result.Add(full);
+            }
+        }
+
+        if (explicitPaths is not null)
+        {
+            foreach (var path in explicitPaths)
+            {
+                AddCandidate(path);
+            }
+        }
+
+        var envPaths = Environment.GetEnvironmentVariable("AQUASYNTH_LIB_PATH");
+        if (!string.IsNullOrWhiteSpace(envPaths))
+        {
+            foreach (var path in envPaths.Split(new[] { Path.PathSeparator }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                AddCandidate(path);
+            }
+        }
+
+        AddCandidate(sharePath);
+        return result;
+    }
+
+    public static void AppendIncludeArguments(List<string> args, IReadOnlyList<string>? explicitPaths, string? sharePath = null)
+    {
+        foreach (var dir in Resolve(explicitPaths, sharePath))
+        {
+            args.Add("-I");
+            args.Add(dir);
+        }
+    }
+}
 
 public static class FaustCompiler
 {
@@ -73,9 +132,12 @@ public static class FaustCompiler
         await File.WriteAllTextAsync(sourcePath, source, cancellationToken);
         try
         {
+            var args = new List<string>();
+            FaustLibrarySearchPaths.AppendIncludeArguments(args, options.LibrarySearchPaths);
+            args.AddRange(["-lang", Language(options.Language), "-o", options.OutputPath, sourcePath]);
             var result = await RunAsync(
                 faustPath,
-                ["-lang", Language(options.Language), "-o", options.OutputPath, sourcePath],
+                args,
                 cancellationToken);
             return new FaustValidation(faustPath, result.ExitCode == 0, result.ExitCode, result.Stdout, result.Stderr);
         }
@@ -121,14 +183,17 @@ public static class FaustCompiler
         var jsonPath = Path.Combine(options.OutputDirectory, $"{baseName}.json");
         await File.WriteAllTextAsync(dspPath, source, cancellationToken);
 
+        var wasmArgs = new List<string>();
+        FaustLibrarySearchPaths.AppendIncludeArguments(wasmArgs, options.LibrarySearchPaths);
+        wasmArgs.AddRange([
+            "-lang", Language(FaustTargetLanguage.WebAssembly),
+            "-json",
+            "-o", wasmPath,
+            dspPath
+        ]);
         var result = await RunAsync(
             faustPath,
-            [
-                "-lang", Language(FaustTargetLanguage.WebAssembly),
-                "-json",
-                "-o", wasmPath,
-                dspPath
-            ],
+            wasmArgs,
             cancellationToken);
 
         return new FaustWebAssemblyManifest(
@@ -172,9 +237,12 @@ public static class FaustCompiler
             var outputPath = Path.Combine(tempDir, "render.f32");
             await File.WriteAllTextAsync(sourcePath, source, cancellationToken);
 
+            var renderArgs = new List<string>();
+            FaustLibrarySearchPaths.AppendIncludeArguments(renderArgs, options.LibrarySearchPaths);
+            renderArgs.AddRange(["-lang", "csharp", "-double", "-cn", "RenderDsp", "-o", generatedPath, sourcePath]);
             var faust = await RunAsync(
                 faustPath,
-                ["-lang", "csharp", "-double", "-cn", "RenderDsp", "-o", generatedPath, sourcePath],
+                renderArgs,
                 cancellationToken);
             if (faust.ExitCode != 0)
             {
