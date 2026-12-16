@@ -16,7 +16,8 @@ public static partial class FaustEmitter
     public static FaustExport Emit(SynthPatch patch, FaustExportOptions? options = null)
     {
         options ??= new FaustExportOptions();
-        if (patch.Voices.Count == 0 && patch.SpectralBanks.Count == 0 && patch.OperatorGraphs.Count == 0) throw new ArgumentException("cannot export an empty patch", nameof(patch));
+        var hasDspOutput = !string.IsNullOrWhiteSpace(patch.DspOutput);
+        if (patch.Voices.Count == 0 && patch.SpectralBanks.Count == 0 && patch.OperatorGraphs.Count == 0 && !hasDspOutput) throw new ArgumentException("cannot export an empty patch", nameof(patch));
 
         var warnings = new List<string>();
         var parameters = new ParameterMap(patch, warnings);
@@ -24,6 +25,7 @@ public static partial class FaustEmitter
         source.AppendLine("import(\"stdfaust.lib\");");
         source.AppendLine($"declare name \"{Escape(options.Name)}\";");
         source.AppendLine($"declare options \"{FaustOptions(patch.Playback)}\";");
+        EmitDspImports(source, patch);
         source.AppendLine();
         source.AppendLine("time = ba.time / ma.SR;");
         if (patch.Repeat is { } repeat)
@@ -36,7 +38,10 @@ public static partial class FaustEmitter
         source.AppendLine("clip01(x) = min(1.0, max(0.0, x));");
         source.AppendLine("wrap01(x) = x - floor(x);");
         source.AppendLine("slew(rate,x) = x : *(1.0 - exp((0.0 - max(0.0001, rate)) / ma.SR)) : + ~ *(exp((0.0 - max(0.0001, rate)) / ma.SR));");
-        source.AppendLine("softclip(x) = ma.tanh(x * 1.35);");
+        if (!hasDspOutput || (patch.SoftClipExplicit && patch.SoftClip) || UsesManualSoftclip(patch))
+        {
+            source.AppendLine("softclip(x) = ma.tanh(x * 1.35);");
+        }
         source.AppendLine("fold(x) = 2.0 * abs(2.0 * (x / 4.0 - floor(x / 4.0)) - 1.0) - 1.0;");
         source.AppendLine("release_start(a,d,g) = max(g, a + d);");
         source.AppendLine("oneshot_adsr_at(t,a,d,s,r,g) = select2(t < a, select2(t < a + d, select2(t < release_start(a,d,g), select2(t < release_start(a,d,g) + r, 0.0, s * (1.0 - (t - release_start(a,d,g)) / max(0.0001, r))), s), 1.0 - (1.0 - s) * ((t - a) / max(0.0001, d))), t / max(0.0001, a));");
@@ -113,6 +118,17 @@ public static partial class FaustEmitter
             voices.Add(name);
         }
 
+        if (patch.DspNodes.Count > 0)
+        {
+            EmitDspNodes(source, patch, parameters);
+        }
+
+        if (hasDspOutput)
+        {
+            EmitDspProcess(source, patch, parameters, options, hostPlayback);
+            return new FaustExport(source.ToString(), warnings);
+        }
+
         var mix = voices.Count == 0 ? "0.0" : string.Join(" + ", voices);
         var final = $"({mix}) * {parameters.Expression("/patch/gain", patch.Gain)}";
         if (hostPlayback) final = $"({final}) * gain";
@@ -135,7 +151,18 @@ public static partial class FaustEmitter
             var curve = patch.ControlCurves.FirstOrDefault(candidate => candidate.ParameterPath.Equals(parameter.Path, StringComparison.OrdinalIgnoreCase));
             if (curve is null)
             {
-                source.AppendLine($"{parameterId} = hslider(\"{Escape(parameter.Path)}\", {F(parameter.Default)}, {F(parameter.Min)}, {F(parameter.Max)}, {F(parameter.Step)}) : si.smoo;");
+                if (parameters.IsDspOnlyParameter(parameter.Path))
+                {
+                    var slider = $"hslider(\"{Escape(parameter.Path)}\", {F(parameter.Default)}, {F(parameter.Min)}, {F(parameter.Max)}, {F(parameter.Step)})";
+                    var smoothed = parameter.AutomationRate.Equals("instant", StringComparison.OrdinalIgnoreCase)
+                        ? slider
+                        : $"smoo_init({slider})";
+                    source.AppendLine($"{parameterId} = {smoothed};");
+                }
+                else
+                {
+                    source.AppendLine($"{parameterId} = hslider(\"{Escape(parameter.Path)}\", {F(parameter.Default)}, {F(parameter.Min)}, {F(parameter.Max)}, {F(parameter.Step)}) : si.smoo;");
+                }
                 continue;
             }
 
@@ -2580,15 +2607,28 @@ public static partial class FaustEmitter
     private sealed class ParameterMap
     {
         private readonly Dictionary<string, int> _parameterIndexes = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, string> _canonicalParameterPaths = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, ParameterBinding> _bindings = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, string> _surfaceExpressions = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, string> _triggerIdentifiers = new(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> _boundParameterPaths = new(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> _legacyBoundParameterPaths = new(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> _dspBoundParameterPaths = new(StringComparer.OrdinalIgnoreCase);
 
         public ParameterMap(SynthPatch patch, List<string> warnings)
         {
             for (var i = 0; i < patch.Parameters.Count; i++)
             {
                 _parameterIndexes[patch.Parameters[i].Path] = i;
+                _canonicalParameterPaths[patch.Parameters[i].Path] = patch.Parameters[i].Path;
+            }
+
+            foreach (var node in patch.DspNodes)
+            {
+                if (node.Kind == PatchDspNodeKind.Trigger && !string.IsNullOrWhiteSpace(node.ControlPath))
+                {
+                    _triggerIdentifiers[node.ControlPath] = node.Name;
+                }
             }
 
             foreach (var binding in patch.ParameterBindings)
@@ -2601,6 +2641,12 @@ public static partial class FaustEmitter
 
                 _bindings[binding.FieldPath] = binding;
                 _boundParameterPaths.Add(binding.ParameterPath);
+                _legacyBoundParameterPaths.Add(binding.ParameterPath);
+            }
+
+            if (patch.DspNodes.Count > 0 || !string.IsNullOrWhiteSpace(patch.DspOutput))
+            {
+                RegisterDspReferences(patch, warnings);
             }
 
             foreach (var parameter in patch.Parameters)
@@ -2613,6 +2659,9 @@ public static partial class FaustEmitter
         }
 
         public bool IsBound(string fieldPath) => _bindings.ContainsKey(fieldPath);
+
+        public bool IsDspOnlyParameter(string parameterPath) =>
+            _dspBoundParameterPaths.Contains(parameterPath) && !_legacyBoundParameterPaths.Contains(parameterPath);
 
         public void BindSurface(string fieldPath, string expression) => _surfaceExpressions[fieldPath] = expression;
 
@@ -2643,6 +2692,165 @@ public static partial class FaustEmitter
             return BindingExpression(binding);
         }
 
+        public string ResolveDspExpression(string expression)
+        {
+            if (string.IsNullOrEmpty(expression) || !expression.Contains('@'))
+            {
+                return expression;
+            }
+
+            return RewriteDspReferences(expression, onUnknown: null);
+        }
+
+        private void RegisterDspReferences(SynthPatch patch, List<string> warnings)
+        {
+            foreach (var node in patch.DspNodes)
+            {
+                ScanDspReferences(node.Expression, warnings);
+                if (node.Fields is not null)
+                {
+                    foreach (var value in node.Fields.Values)
+                    {
+                        ScanDspReferences(value, warnings);
+                    }
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(patch.DspOutput))
+            {
+                ScanDspReferences(patch.DspOutput, warnings);
+            }
+        }
+
+        private void ScanDspReferences(string expression, List<string> warnings)
+        {
+            if (string.IsNullOrEmpty(expression) || !expression.Contains('@'))
+            {
+                return;
+            }
+
+            _ = RewriteDspReferences(
+                expression,
+                unknownPath => warnings.Add($"dsp expression references unknown parameter `{unknownPath}`"));
+        }
+
+        private string RewriteDspReferences(string expression, Action<string>? onUnknown)
+        {
+            var result = new StringBuilder(expression.Length);
+            var inString = false;
+            var inLineComment = false;
+            var inBlockComment = false;
+
+            for (var i = 0; i < expression.Length; i++)
+            {
+                var ch = expression[i];
+                var next = i + 1 < expression.Length ? expression[i + 1] : '\0';
+
+                if (inLineComment)
+                {
+                    result.Append(ch);
+                    if (ch == '\n')
+                    {
+                        inLineComment = false;
+                    }
+                    continue;
+                }
+
+                if (inBlockComment)
+                {
+                    result.Append(ch);
+                    if (ch == '*' && next == '/')
+                    {
+                        result.Append(next);
+                        i++;
+                        inBlockComment = false;
+                    }
+                    continue;
+                }
+
+                if (inString)
+                {
+                    result.Append(ch);
+                    if (ch == '\\' && next != '\0')
+                    {
+                        result.Append(next);
+                        i++;
+                    }
+                    else if (ch == '"')
+                    {
+                        inString = false;
+                    }
+                    continue;
+                }
+
+                if (ch == '"')
+                {
+                    inString = true;
+                    result.Append(ch);
+                    continue;
+                }
+
+                if (ch == '/' && next == '/')
+                {
+                    inLineComment = true;
+                    result.Append(ch);
+                    result.Append(next);
+                    i++;
+                    continue;
+                }
+
+                if (ch == '/' && next == '*')
+                {
+                    inBlockComment = true;
+                    result.Append(ch);
+                    result.Append(next);
+                    i++;
+                    continue;
+                }
+
+                if (ch == '@' && next == '/')
+                {
+                    var end = i + 2;
+                    while (end < expression.Length && IsPathChar(expression[end]))
+                    {
+                        end++;
+                    }
+
+                    while (end > i + 2 && expression[end - 1] is '.' or '-' or '/')
+                    {
+                        end--;
+                    }
+
+                    var path = expression[(i + 1)..end];
+                    if (_parameterIndexes.TryGetValue(path, out var index))
+                    {
+                        var canonical = _canonicalParameterPaths[path];
+                        _boundParameterPaths.Add(canonical);
+                        _dspBoundParameterPaths.Add(canonical);
+                        result.Append(ParameterIdentifier(index));
+                        i = end - 1;
+                        continue;
+                    }
+
+                    if (_triggerIdentifiers.TryGetValue(path, out var triggerId))
+                    {
+                        result.Append(triggerId);
+                        i = end - 1;
+                        continue;
+                    }
+
+                    onUnknown?.Invoke(path);
+                }
+
+                result.Append(ch);
+            }
+
+            return result.ToString();
+        }
+
+        private static bool IsPathChar(char ch) =>
+            NetStandard21Compat.IsAsciiLetterOrDigit(ch) || ch is '_' or '.' or '-' or '/';
+
         private string BindingExpression(ParameterBinding binding)
         {
             var parameter = ParameterIdentifier(_parameterIndexes[binding.ParameterPath]);
@@ -2664,6 +2872,390 @@ public static partial class FaustEmitter
                 }
             }
         }
+    }
+
+    private static bool UsesManualSoftclip(SynthPatch patch)
+    {
+        if (!string.IsNullOrEmpty(patch.DspOutput) && patch.DspOutput.Contains("softclip(", StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        return patch.DspNodes.Any(node => node.Expression.Contains("softclip(", StringComparison.Ordinal));
+    }
+
+    private static void EmitDspImports(StringBuilder source, SynthPatch patch)
+    {
+        var seenImports = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "stdfaust.lib" };
+        var emittedAliases = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var import in patch.DspImports)
+        {
+            if (string.IsNullOrWhiteSpace(import.Alias))
+            {
+                if (seenImports.Add(import.Path))
+                {
+                    source.AppendLine($"import(\"{Escape(import.Path)}\");");
+                }
+            }
+            else if (emittedAliases.Add(import.Alias))
+            {
+                source.AppendLine($"{import.Alias} = library(\"{Escape(import.Path)}\");");
+            }
+        }
+
+        var needsStageSeq = false;
+        var needsTransient = false;
+        var needsSubPunch = false;
+        var needsMetalModal = false;
+        var needsAutoTrig = false;
+        var needsEdgeTrig = false;
+
+        foreach (var node in patch.DspNodes)
+        {
+            switch (node.Kind)
+            {
+                case PatchDspNodeKind.Trigger:
+                    if (TryFieldBool(node.Fields, "auto", out var auto) && !auto)
+                    {
+                        needsEdgeTrig = true;
+                    }
+                    else
+                    {
+                        needsAutoTrig = true;
+                    }
+                    break;
+                case PatchDspNodeKind.Stage:
+                    needsStageSeq = true;
+                    break;
+                case PatchDspNodeKind.Housing:
+                    needsMetalModal = true;
+                    break;
+                case PatchDspNodeKind.Strike:
+                    var kind = FieldOrDefault(node.Fields, ["kind", "type"], "").ToLowerInvariant();
+                    switch (kind)
+                    {
+                        case "exciter" or "steel_exciter" or "clank" or "steel" or "chassis":
+                            needsMetalModal = true;
+                            break;
+                        case "pneumatic" or "latch" or "click" or "em_snap" or "snap" or "rail" or "arc" or "crackle":
+                            needsTransient = true;
+                            break;
+                        case "thump" or "mech_thump" or "cannon" or "blast":
+                            needsSubPunch = true;
+                            break;
+                    }
+                    break;
+            }
+        }
+
+        if (needsStageSeq) source.AppendLine("_aq_sq = library(\"stage_seq.lib\");");
+        if (needsTransient) source.AppendLine("_aq_tr = library(\"transient.lib\");");
+        if (needsSubPunch) source.AppendLine("_aq_sb = library(\"sub_punch.lib\");");
+        if (needsMetalModal) source.AppendLine("_aq_mm = library(\"metal_modal.lib\");");
+        if (needsAutoTrig) source.AppendLine("_aq_auto_trig(t) = (ba.time == 0) | (t > t');");
+        if (needsEdgeTrig) source.AppendLine("_aq_edge_trig(t) = t > t';");
+    }
+
+    private static void EmitDspNodes(StringBuilder source, SynthPatch patch, ParameterMap parameters)
+    {
+        var tupleCounter = 0;
+        var twoChannelSignals = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var node in patch.DspNodes)
+        {
+            switch (node.Kind)
+            {
+                case PatchDspNodeKind.Trigger:
+                {
+                    var auto = !TryFieldBool(node.Fields, "auto", out var a) || a;
+                    var fnName = auto ? "_aq_auto_trig" : "_aq_edge_trig";
+                    var path = node.ControlPath ?? "/" + node.Name;
+                    source.AppendLine($"{node.Name} = {fnName}(button(\"{Escape(path)}\"));");
+                    break;
+                }
+                case PatchDspNodeKind.Function:
+                {
+                    var body = parameters.ResolveDspExpression(node.Expression);
+                    var signature = node.Parameters is null ? node.Name : $"{node.Name}({node.Parameters})";
+                    source.AppendLine($"{signature} = {body};");
+                    break;
+                }
+                case PatchDspNodeKind.Signal:
+                {
+                    var body = parameters.ResolveDspExpression(node.Expression);
+                    if (string.IsNullOrEmpty(node.Parameters))
+                    {
+                        if (LooksLikeTwoChannelExciter(body, twoChannelSignals))
+                        {
+                            twoChannelSignals.Add(node.Name);
+                        }
+                        source.AppendLine($"{node.Name} = {body};");
+                    }
+                    else
+                    {
+                        var targets = node.Parameters.Split(',');
+                        var tupleId = $"_aq_tuple_{tupleCounter++}";
+                        source.AppendLine($"{tupleId} = {body};");
+                        for (var t = 0; t < targets.Length; t++)
+                        {
+                            var sel = string.Join(", ", Enumerable.Range(0, targets.Length).Select(k => k == t ? "_" : "!"));
+                            source.AppendLine($"{targets[t]} = {tupleId} : {sel};");
+                        }
+                    }
+                    break;
+                }
+                case PatchDspNodeKind.Stage:
+                {
+                    var trigExpr = parameters.ResolveDspExpression(node.ControlPath ?? "trig");
+                    var atExpr = parameters.ResolveDspExpression(FieldOrDefault(node.Fields, ["at"], "0.0"));
+                    source.AppendLine($"{node.Name}_trig = _aq_sq.at_s({atExpr}, {trigExpr});");
+                    if (TryFieldAny(node.Fields, ["dur", "duration"], out var durRaw))
+                    {
+                        var durExpr = parameters.ResolveDspExpression(durRaw);
+                        source.AppendLine($"{node.Name}_gate = _aq_sq.gate_s({atExpr}, {durExpr}, {trigExpr});");
+                        source.AppendLine($"{node.Name}_ramp = _aq_sq.ramp_s({atExpr}, {durExpr}, {trigExpr});");
+                        source.AppendLine($"{node.Name} = {node.Name}_gate;");
+                    }
+                    else
+                    {
+                        source.AppendLine($"{node.Name} = {node.Name}_trig;");
+                    }
+                    break;
+                }
+                case PatchDspNodeKind.Housing:
+                {
+                    var inExpr = parameters.ResolveDspExpression(node.Expression);
+                    var f0Expr = parameters.ResolveDspExpression(FieldOrDefault(node.Fields, ["f0", "freq", "frequency"], "160.0"));
+                    var decayExpr = parameters.ResolveDspExpression(FieldOrDefault(node.Fields, ["decay_ms", "decay"], "110.0"));
+                    var brightExpr = parameters.ResolveDspExpression(FieldOrDefault(node.Fields, ["brightness", "bright"], "0.85"));
+                    var alloy = FieldOrDefault(node.Fields, ["alloy", "material"], "gunsteel").ToLowerInvariant();
+                    var (decayScale, brightScale) = alloy switch
+                    {
+                        "titanium" => (1.15f, 1.15f),
+                        "aluminum" or "aluminium" => (1.35f, 1.25f),
+                        "brass" or "bronze" => (1.50f, 0.90f),
+                        "damped" or "composite" => (0.65f, 0.70f),
+                        _ => (1.0f, 1.0f)
+                    };
+
+                    var bankCall = decayScale == 1.0f && brightScale == 1.0f
+                        ? $"_aq_mm.modal_bank({f0Expr}, {decayExpr}, {brightExpr})"
+                        : $"_aq_mm.modal_bank({f0Expr}, ({decayExpr}) * {F(decayScale)}, ({brightExpr}) * {F(brightScale)})";
+
+                    var isTwoChannel =
+                        (TryFieldAny(node.Fields, ["channels", "ch"], out var chRaw) && chRaw.Trim() == "2") ||
+                        (TryFieldBool(node.Fields, "contact", out var hasContact) && hasContact) ||
+                        LooksLikeTwoChannelExciter(inExpr, twoChannelSignals);
+
+                    var expr = isTwoChannel
+                        ? $"({inExpr} : ({bankCall}, _) : +)"
+                        : $"({inExpr} : {bankCall})";
+                    if (TryFieldAny(node.Fields, ["gain"], out var gainRaw))
+                    {
+                        var gainExpr = parameters.ResolveDspExpression(gainRaw);
+                        expr = $"({expr}) * ({gainExpr})";
+                    }
+                    source.AppendLine($"{node.Name} = {expr};");
+                    break;
+                }
+                case PatchDspNodeKind.Strike:
+                {
+                    var kind = FieldOrDefault(node.Fields, ["kind", "type"], "clank").ToLowerInvariant();
+                    var trigExpr = parameters.ResolveDspExpression(node.ControlPath ?? "trig");
+                    var seedExpr = parameters.ResolveDspExpression(FieldOrDefault(node.Fields, ["seed"], "101"));
+                    string strikeExpr;
+                    var isStereo = false;
+
+                    switch (kind)
+                    {
+                        case "exciter" or "steel_exciter":
+                        {
+                            isStereo = true;
+                            twoChannelSignals.Add(node.Name);
+                            var hz = parameters.ResolveDspExpression(FieldOrDefault(node.Fields, ["hz", "contact_hz", "freq", "f0"], "1800.0"));
+                            strikeExpr = $"_aq_mm.strike_exciter({hz}, {seedExpr}, {trigExpr})";
+                            break;
+                        }
+                        case "clank" or "steel" or "chassis":
+                        {
+                            var f0 = parameters.ResolveDspExpression(FieldOrDefault(node.Fields, ["f0", "freq", "hz"], "165.0"));
+                            var decayMs = parameters.ResolveDspExpression(FieldOrDefault(node.Fields, ["decay_ms", "decay"], "165.0"));
+                            var grit = parameters.ResolveDspExpression(FieldOrDefault(node.Fields, ["grit"], "0.70"));
+                            strikeExpr = $"_aq_mm.chassis_clank({f0}, {decayMs}, {grit}, {seedExpr}, {trigExpr})";
+                            break;
+                        }
+                        case "pneumatic" or "latch" or "click":
+                        {
+                            var clickHz = parameters.ResolveDspExpression(FieldOrDefault(node.Fields, ["click_hz", "hz", "freq"], "2250.0"));
+                            var hissHz = parameters.ResolveDspExpression(FieldOrDefault(node.Fields, ["hiss_hz"], "1850.0"));
+                            var hissMs = parameters.ResolveDspExpression(FieldOrDefault(node.Fields, ["hiss_ms", "dur_ms"], "30.0"));
+                            strikeExpr = $"_aq_tr.pneumatic_click({clickHz}, {hissHz}, {hissMs}, {seedExpr}, {trigExpr})";
+                            break;
+                        }
+                        case "em_snap" or "snap" or "rail":
+                        {
+                            var fHi = parameters.ResolveDspExpression(FieldOrDefault(node.Fields, ["f_hi", "hi", "hz", "freq"], "3400.0"));
+                            var fLo = parameters.ResolveDspExpression(FieldOrDefault(node.Fields, ["f_lo", "lo"], "420.0"));
+                            var snapMs = parameters.ResolveDspExpression(FieldOrDefault(node.Fields, ["snap_ms", "dur_ms"], "12.0"));
+                            strikeExpr = $"_aq_tr.em_snap({fHi}, {fLo}, {snapMs}, {seedExpr}, {trigExpr})";
+                            break;
+                        }
+                        case "arc" or "crackle":
+                        {
+                            var density = parameters.ResolveDspExpression(FieldOrDefault(node.Fields, ["density"], "0.62"));
+                            var brightHz = parameters.ResolveDspExpression(FieldOrDefault(node.Fields, ["brightness_hz", "hz", "freq"], "2200.0"));
+                            var dur = parameters.ResolveDspExpression(FieldOrDefault(node.Fields, ["dur", "dur_s", "duration"], "0.08"));
+                            strikeExpr = $"_aq_tr.arc_crackle({density}, {brightHz}, {dur}, {seedExpr}, {trigExpr})";
+                            break;
+                        }
+                        case "thump" or "mech_thump":
+                        {
+                            var f0 = parameters.ResolveDspExpression(FieldOrDefault(node.Fields, ["f0", "freq", "hz"], "95.0"));
+                            var dur = parameters.ResolveDspExpression(FieldOrDefault(node.Fields, ["dur", "dur_s", "duration"], "0.085"));
+                            strikeExpr = $"_aq_sb.mech_thump({f0}, {dur}, {seedExpr}, {trigExpr})";
+                            break;
+                        }
+                        case "cannon" or "blast":
+                        {
+                            var fStart = parameters.ResolveDspExpression(FieldOrDefault(node.Fields, ["f_start", "f0", "freq"], "142.0"));
+                            var fEnd = parameters.ResolveDspExpression(FieldOrDefault(node.Fields, ["f_end"], "44.0"));
+                            var blastDur = parameters.ResolveDspExpression(FieldOrDefault(node.Fields, ["dur", "blast_dur", "duration"], "0.25"));
+                            var roarHz = parameters.ResolveDspExpression(FieldOrDefault(node.Fields, ["roar_hz", "hz"], "150.0"));
+                            strikeExpr = $"_aq_sb.cannon_blast({fStart}, {fEnd}, {blastDur}, {roarHz}, {seedExpr}, {trigExpr})";
+                            break;
+                        }
+                        default:
+                            throw new ArgumentException($"Unknown strike kind `{kind}`.");
+                    }
+
+                    if (TryFieldAny(node.Fields, ["gain"], out var gainRaw))
+                    {
+                        var gainExpr = parameters.ResolveDspExpression(gainRaw);
+                        strikeExpr = isStereo
+                            ? $"({strikeExpr} : (*({gainExpr}), *({gainExpr})))"
+                            : $"({strikeExpr}) * ({gainExpr})";
+                    }
+
+                    source.AppendLine($"{node.Name} = {strikeExpr};");
+                    break;
+                }
+                case PatchDspNodeKind.FaustBlock:
+                {
+                    var block = parameters.ResolveDspExpression(node.Expression);
+                    source.AppendLine(block);
+                    break;
+                }
+            }
+        }
+
+        source.AppendLine();
+    }
+
+    private static void EmitDspProcess(
+        StringBuilder source,
+        SynthPatch patch,
+        ParameterMap parameters,
+        FaustExportOptions options,
+        bool hostPlayback)
+    {
+        var currentExpr = parameters.ResolveDspExpression(patch.DspOutput!);
+        var needsGain = patch.Gain != 1.0f || parameters.IsBound("/patch/gain") || hostPlayback;
+        var needsSoftClip = patch.SoftClipExplicit && patch.SoftClip;
+        var unbound = parameters.UnboundParameterIds().ToList();
+        var needsStereoDuplicate = options.Stereo && patch.OutputChannels == 1;
+
+        if (!needsGain && !needsSoftClip && unbound.Count == 0 && !needsStereoDuplicate)
+        {
+            source.AppendLine($"process = {currentExpr};");
+            return;
+        }
+
+        var step = 0;
+        string BindStage(string expr)
+        {
+            var id = $"_aq_out_{step++}";
+            source.AppendLine($"{id} = {expr};");
+            return id;
+        }
+
+        var currentId = BindStage(currentExpr);
+
+        if (needsGain)
+        {
+            var gainExpr = parameters.Expression("/patch/gain", patch.Gain);
+            if (hostPlayback)
+            {
+                gainExpr = $"({gainExpr}) * gain";
+            }
+
+            currentId = BindStage($"{currentId} : par(i, outputs({currentId}), *({gainExpr}))");
+        }
+
+        if (needsSoftClip)
+        {
+            currentId = BindStage($"{currentId} : par(i, outputs({currentId}), softclip)");
+        }
+
+        if (unbound.Count > 0)
+        {
+            currentId = BindStage($"{currentId} : (attach(_, 0.0 * ({string.Join(" + ", unbound)})), par(i, outputs({currentId}) - 1, _))");
+        }
+
+        source.AppendLine(needsStereoDuplicate ? $"process = {currentId} <: _,_;" : $"process = {currentId};");
+    }
+
+    private static bool LooksLikeTwoChannelExciter(string expression, HashSet<string> twoChannelSignals)
+    {
+        var trimmed = expression.Trim();
+        if (twoChannelSignals.Contains(trimmed))
+        {
+            return true;
+        }
+
+        return trimmed.Contains("strike_exciter", StringComparison.Ordinal) ||
+               trimmed.Contains(":> (_, _)", StringComparison.Ordinal) ||
+               trimmed.Contains(":>(_,_)", StringComparison.Ordinal);
+    }
+
+    private static bool TryFieldAny(IReadOnlyDictionary<string, string>? fields, IReadOnlyList<string> keys, out string value)
+    {
+        if (fields is not null)
+        {
+            foreach (var key in keys)
+            {
+                if (fields.TryGetValue(key, out value!) && !string.IsNullOrWhiteSpace(value))
+                {
+                    return true;
+                }
+            }
+        }
+
+        value = "";
+        return false;
+    }
+
+    private static string FieldOrDefault(IReadOnlyDictionary<string, string>? fields, IReadOnlyList<string> keys, string fallback) =>
+        TryFieldAny(fields, keys, out var value) ? value : fallback;
+
+    private static bool TryFieldBool(IReadOnlyDictionary<string, string>? fields, string key, out bool value)
+    {
+        if (fields is not null && fields.TryGetValue(key, out var raw))
+        {
+            if (raw.Equals("true", StringComparison.OrdinalIgnoreCase) || raw.Equals("1", StringComparison.Ordinal) || raw.Equals("yes", StringComparison.OrdinalIgnoreCase))
+            {
+                value = true;
+                return true;
+            }
+            if (raw.Equals("false", StringComparison.OrdinalIgnoreCase) || raw.Equals("0", StringComparison.Ordinal) || raw.Equals("no", StringComparison.OrdinalIgnoreCase))
+            {
+                value = false;
+                return true;
+            }
+        }
+
+        value = false;
+        return false;
     }
 }
 
