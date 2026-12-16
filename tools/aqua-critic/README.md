@@ -29,7 +29,7 @@ sudo mkdir -p /opt/venvs/aquasynth-critic
 sudo chown -R gamecultadmin:gamecultadmin /opt/venvs/aquasynth-critic
 python3 -m venv /opt/venvs/aquasynth-critic
 /opt/venvs/aquasynth-critic/bin/pip install --index-url https://download.pytorch.org/whl/cpu torch==2.9.1+cpu torchaudio==2.9.1+cpu
-/opt/venvs/aquasynth-critic/bin/pip install scrapl-loss transformers audiobox-aesthetics soundfile scipy numpy librosa pyyaml
+/opt/venvs/aquasynth-critic/bin/pip install scrapl-loss transformers audiobox-aesthetics soundfile scipy numpy librosa pyyaml matplotlib
 
 # 4. Haven reference WAVs (synced outside git)
 export AQUASYNTH_HAVEN_REFS=~/aquasynth-haven-refs

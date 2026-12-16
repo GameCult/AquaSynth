@@ -18,12 +18,19 @@ import sys
 from pathlib import Path
 from typing import Any
 
+# Bound BLAS/OpenMP threads by default so CPU JTFS/CLAP/Audiobox do not thrash shared hosts.
+os.environ.setdefault("OMP_NUM_THREADS", os.environ.get("AQUA_CRITIC_THREADS", "2"))
+os.environ.setdefault("OPENBLAS_NUM_THREADS", os.environ.get("AQUA_CRITIC_THREADS", "2"))
+os.environ.setdefault("MKL_NUM_THREADS", os.environ.get("AQUA_CRITIC_THREADS", "2"))
+
 import numpy as np
 import scipy.signal as ss
 import soundfile as sf
 import torch
 import torch.nn.functional as F
 import yaml
+
+torch.set_num_threads(max(1, int(os.environ.get("AQUA_CRITIC_THREADS", "2"))))
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 AQUA_EAR_DIR = Path(__file__).resolve().parent.parent / "aqua-ear"
