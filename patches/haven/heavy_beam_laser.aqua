@@ -6,6 +6,7 @@ lib tr = "transient.lib"
 lib sb = "sub_punch.lib"
 lib mm = "metal_modal.lib"
 lib pg = "plasma_grit.lib"
+lib wt = "wavetables.lib"
 lib fx = "space.lib"
 
 trigger trig path=/trigger
@@ -41,9 +42,11 @@ sig ign_l = tr.em_snap(@/weapon/snap_hz, @/weapon/snap_hz * 0.14, 18.0, 111, tri
 sig ign_r = tr.em_snap(@/weapon/snap_hz * 0.97, @/weapon/snap_hz * 0.135, 18.0, 112, trig) * 0.74
     + tr.arc_crackle(0.82, @/weapon/sizzle_hz * 0.69, 0.14, 212, trig) * 0.78 + sub_hit
 
-# Overload plasma core: wavefolded low-mid saw/square tear + erratic arc buzz
-sig core_osc = (os.sawtooth(@/weapon/roar_hz) + 0.90 * os.square(@/weapon/roar_hz * 0.5)
-    + 0.45 * os.sawtooth(@/weapon/roar_hz * 1.503)) : fi.lowpass(2, 420.0 + 950.0 * @/weapon/grit)
+# Overload plasma core: wavetable non-integer FM + rail harmonic tear + wavefold punch
+sig core_mod = 0.70 + (2.4 * @/weapon/grit) * sq.exp_decay(0.055, trig)
+sig core_osc = (wt.arc_fm(@/weapon/roar_hz, core_mod, trig)
+    + 0.85 * wt.rail_osc(@/weapon/roar_hz * 0.5, trig)
+    + 0.42 * wt.arc_osc(@/weapon/roar_hz * 1.503, trig)) : fi.lowpass(2, 420.0 + 950.0 * @/weapon/grit)
 sig overload_core = (core_osc * beam_asr * burn_env) : sb.wavefold_punch(1.85 + 1.15 * @/weapon/overload, @/weapon/overload * 0.65)
 sig roar_c = pg.plasma_roar(@/weapon/roar_hz, @/weapon/grit, 313, trig, beam_gate) * burn_env * 0.95
 sig sweep_l = pg.laser_beam_core(@/weapon/snap_hz * 0.52, @/weapon/roar_hz * 4.5, 0.34, @/weapon/grit, 413, trig, beam_gate) * 0.68
@@ -53,17 +56,18 @@ sig sweep_r = pg.laser_beam_core(@/weapon/snap_hz * 0.50, @/weapon/roar_hz * 4.4
 sig siz_l = pg.plasma_sizzle(@/weapon/sizzle_hz, @/weapon/sizzle_hz * 0.34, @/weapon/beam_dur_s, 515, trig, beam_gate) * (0.48 + 0.55 * surge)
 sig siz_r = pg.plasma_sizzle(@/weapon/sizzle_hz + 190.0, @/weapon/sizzle_hz * 0.32, @/weapon/beam_dur_s, 616, trig, beam_gate) * (0.48 + 0.55 * surge)
 
-# Heavy thermal cooldown drop & vent latch
-sig cool_l = pg.cooldown_whine(@/weapon/cool_hz, @/weapon/cool_hz * 0.11, @/weapon/cool_dur_s, 717, cool_trig) * 0.95
-    + tr.pneumatic_click(1650.0, 2200.0, 55.0, 818, vent_trig) * 0.36
-sig cool_r = pg.cooldown_whine(@/weapon/cool_hz * 0.985, @/weapon/cool_hz * 0.105, @/weapon/cool_dur_s, 917, cool_trig) * 0.95
-    + tr.pneumatic_click(1600.0, 2150.0, 55.0, 929, vent_trig) * 0.36
+# Subtle thermal vent sigh & relay latch
+sig cool_l = pg.cooldown_whine(@/weapon/cool_hz, @/weapon/cool_hz * 0.11, @/weapon/cool_dur_s, 717, cool_trig) * 0.90
+    + tr.pneumatic_click(1650.0, 2200.0, 55.0, 818, vent_trig) * 0.32
+sig cool_r = pg.cooldown_whine(@/weapon/cool_hz * 0.985, @/weapon/cool_hz * 0.105, @/weapon/cool_dur_s, 917, cool_trig) * 0.90
+    + tr.pneumatic_click(1600.0, 2150.0, 55.0, 929, vent_trig) * 0.32
 
 housing housing_l in=ign_l f0=@/housing/f0_hz decay_ms=@/housing/decay_ms brightness=0.58 alloy=gunsteel gain=0.30
 housing housing_r in=ign_r f0=(@/housing/f0_hz + 6.0) decay_ms=(@/housing/decay_ms + 4.0) brightness=0.58 alloy=gunsteel gain=0.30
 
 output = (ign_l * 0.68 + overload_core * 0.68 + roar_c * 0.72 + sweep_l + siz_l + housing_l + cool_l,
           ign_r * 0.68 + overload_core * 0.68 + roar_c * 0.72 + sweep_r + siz_r + housing_r + cool_r)
+    : par(i, 2, wt.chassis_ir)
     : fx.chassis_chamber(12.5, 1950.0, @/mix/chamber_wet)
     : fx.stereo_width(@/mix/stereo_width)
     : par(i, 2, sb.safe_limit(1.22, 0.92))

@@ -6,6 +6,7 @@ lib tr = "transient.lib"
 lib sb = "sub_punch.lib"
 lib mm = "metal_modal.lib"
 lib pg = "plasma_grit.lib"
+lib wt = "wavetables.lib"
 lib fx = "space.lib"
 
 trigger trig path=/trigger
@@ -44,10 +45,11 @@ sig pulse_r = tr.em_snap(@/weapon/snap_hz * 0.975 * macro_drop, @/weapon/snap_hz
 
 # Pulsed plasma waveguide body, swept laser bite & cohesive ionized sustain bed
 sig bed_gate = sq.gate_s(0.0, @/weapon/beam_dur_s, trig)
-sig bed_hum = pg.laser_beam_core(@/weapon/beam_hi_hz * 0.55, @/weapon/beam_lo_hz * 0.65, @/weapon/beam_dur_s, @/weapon/grit * 0.7, 423, trig, bed_gate) * 0.18
-sig roar_c = pg.plasma_roar(@/weapon/roar_hz * (0.85 + 0.25 * macro_drop), @/weapon/grit, 323, p_trig, p_gate) * p_env
-sig core_l = pg.laser_beam_core(@/weapon/beam_hi_hz * macro_drop, @/weapon/beam_lo_hz * macro_drop, 0.11, @/weapon/grit, 425, p_trig, p_gate) * p_env * 0.85
-sig core_r = pg.laser_beam_core(@/weapon/beam_hi_hz * 1.03 * macro_drop, @/weapon/beam_lo_hz * 0.98 * macro_drop, 0.11, @/weapon/grit, 426, p_trig, p_gate) * p_env * 0.85
+sig p_punch = sq.ar_pow(0.0008, 0.075, 1.8, p_trig)
+sig bed_hum = pg.laser_beam_core(@/weapon/beam_hi_hz * 0.55, @/weapon/beam_lo_hz * 0.65, @/weapon/beam_dur_s, @/weapon/grit * 0.7, 423, trig, bed_gate) * 0.14
+sig roar_c = pg.plasma_roar(@/weapon/roar_hz * (0.85 + 0.25 * macro_drop), @/weapon/grit, 323, p_trig, p_gate) * p_env * 1.10
+sig core_l = pg.laser_beam_core(@/weapon/beam_hi_hz * macro_drop, @/weapon/beam_lo_hz * macro_drop, 0.09, @/weapon/grit, 425, p_trig, p_gate) * p_env * (0.55 + 0.65 * p_punch) * 0.82
+sig core_r = pg.laser_beam_core(@/weapon/beam_hi_hz * 1.03 * macro_drop, @/weapon/beam_lo_hz * 0.98 * macro_drop, 0.09, @/weapon/grit, 426, p_trig, p_gate) * p_env * (0.55 + 0.65 * p_punch) * 0.82
 sig siz_l = pg.plasma_sizzle(@/weapon/sizzle_hz * macro_drop, @/weapon/sizzle_hz * 0.30, 0.14, 525, p_trig, p_gate) * p_env * 0.90
 sig siz_r = pg.plasma_sizzle((@/weapon/sizzle_hz + 170.0) * macro_drop, @/weapon/sizzle_hz * 0.29, 0.14, 626, p_trig, p_gate) * p_env * 0.90
 
@@ -62,6 +64,7 @@ housing housing_r in=pulse_r f0=(@/housing/f0_hz + 9.0) decay_ms=(@/housing/deca
 
 output = (pulse_l * 0.62 + roar_c * 0.72 + core_l + bed_hum + siz_l + housing_l + cool_l,
           pulse_r * 0.62 + roar_c * 0.72 + core_r + bed_hum + siz_r + housing_r + cool_r)
+    : par(i, 2, wt.chassis_ir)
     : fx.chassis_chamber(8.8, 2400.0, @/mix/chamber_wet)
     : fx.stereo_width(@/mix/stereo_width)
     : par(i, 2, sb.safe_limit(1.18, 0.91))

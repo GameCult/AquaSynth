@@ -216,7 +216,7 @@ entries:
     family: haven
     name: "erml_laser"
     source: "Haven mechanical SFX reference port"
-    notes: "Parameterized stereo continuous beam laser (Small/Medium/Large/ER/Clan) with stage triggers, laser waveguide core, housing modal resonators, plasma roar/sizzle, and cooldown whine."
+    notes: "Parameterized stereo continuous beam laser (Small/Medium/Large/ER/Clan) with allpass dispersive ignition, arc wavetable non-integer FM core, chassis FIR, plasma roar/sizzle, and thermal vent sigh."
   - path: patches/haven/flamer_jet.aqua
     family: haven
     name: "flamer_jet"
@@ -226,17 +226,17 @@ entries:
     family: haven
     name: "gauss_charge"
     source: "Haven mechanical SFX reference port"
-    notes: "Parameterized stereo Gauss capacitor charge, magnetic hold, discharge, and heavy cooldown driven by a continuous coil energy state with HV arc crackle, vent hiss, and solenoid latch."
+    notes: "Parameterized stereo Gauss capacitor charge, magnetic hold, discharge, and heavy cooldown driven by rail wavetable non-integer FM, ring-mod EM tearing, rail modal hull ring, and chassis FIR."
   - path: patches/haven/heavy_beam_laser.aqua
     family: haven
     name: "heavy_beam_laser"
     source: "Haven mechanical SFX reference port"
-    notes: "Stereo Clan Heavy Beam Laser with wavefolded sub-plasma overload, swept beam core, harsh arc crackle, gunsteel housing, and thermal cooldown."
+    notes: "Stereo Clan Heavy Beam Laser with wavefolded arc/rail wavetable overload, dispersive ignition, chassis FIR, harsh arc crackle, gunsteel housing, and thermal vent sigh."
   - path: patches/haven/heavy_gauss.aqua
     family: haven
     name: "heavy_gauss"
     source: "Haven mechanical SFX reference port"
-    notes: "Stereo Heavy Gauss Rifle with coil charge, pneumatic click, dual cannon blast, titanium rail clank, and canyon tail."
+    notes: "Stereo Heavy Gauss Rifle with rail wavetable coil charge, compressed gunshot crack, dual cannon blast, pm.modeFilter rail ring, barrel FIR, and canyon tail."
   - path: patches/haven/heavy_reload.aqua
     family: haven
     name: "heavy_reload"
@@ -276,7 +276,7 @@ entries:
     family: haven
     name: "ppc_cannon"
     source: "Haven mechanical SFX reference port"
-    notes: "Parameterized stereo Particle Projector Cannon (Light/IS/Clan/Heavy/Snub/Cockpit) with capacitor crack, supersonic plasma whip, chest-punching sub boom, gunsteel housing, and canyon tail."
+    notes: "Parameterized stereo Particle Projector Cannon (Light/IS/Clan/Heavy/Snub/Cockpit) with dispersive arc crack, ring-mod plasma tear, compressed sub boom, pm.modeFilter barrel ring, barrel FIR, and canyon tail."
   - path: patches/haven/ppc_charge.aqua
     family: haven
     name: "ppc_charge"
@@ -286,12 +286,12 @@ entries:
     family: haven
     name: "pulse_laser"
     source: "Haven mechanical SFX reference port"
-    notes: "Stereo Pulse Laser with rhythmic gated chop train, per-pulse swept waveguide core, sustain bed, and titanium housing."
+    notes: "Stereo Pulse Laser with rhythmic gated chop train, per-pulse arc wavetable non-integer FM core, chassis FIR, titanium housing, and thermal vent sigh."
   - path: patches/haven/rail_gauss.aqua
     family: haven
     name: "rail_gauss"
     source: "Haven mechanical SFX reference port"
-    notes: "Parameterized stereo Gauss / Magnetic Railgun (Light/Standard/Sweetener) with coil pre-chirp, supersonic rail crack, chest-punching cannon blast, titanium rail clank, and canyon tail."
+    notes: "Parameterized stereo Gauss / Magnetic Railgun (Light/Standard/Sweetener) with rail wavetable coil charge, compressed gunshot & supersonic crack, cannon blast, pm.modeFilter rail ring, barrel FIR, and canyon tail."
   - path: patches/haven/rotary_cannon.aqua
     family: haven
     name: "rotary_cannon"
@@ -301,4 +301,4 @@ entries:
     family: haven
     name: "shell_casing"
     source: "Haven mechanical SFX reference port"
-    notes: "Parameterized stereo Shell Casing Drop & Multi-Bounce Clink (SC1..SC9) with brass modal housings, double-hit bounce timing, and floor hardness."
+    notes: "Parameterized stereo Shell Casing Drop & Multi-Bounce Clink (SC1..SC9) with high-passed Hertzian clicks, cylindrical brass split-pair modal resonators, per-bounce pitch jitter, and floor hardness."

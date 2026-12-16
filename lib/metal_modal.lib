@@ -5,6 +5,7 @@ declare version "0.3.0";
 ma = library("maths.lib");
 ba = library("basics.lib");
 fi = library("filters.lib");
+pm = library("physmodels.lib");
 aa = library("aanl.lib");
 tr = library("transient.lib");
 sb = library("sub_punch.lib");
@@ -96,25 +97,62 @@ with {
     sig = (min(20.0, max(-20.0, raw)) : aa.tanh1 : fi.dcblockerat(18)) * env;
 };
 
-// Brass/steel shell casing bounce exciter + high-frequency clink contact (for feeding a shared modal housing).
+// Brass/steel shell casing bounce exciter: ultra-short Hertzian impact click (>950 Hz, zero bongo thump).
 casing_exciter(f0, hardness, seed, trig) = imp, contact
 with {
     n = tr.noise_s(seed);
-    imp = sq.exp_decay(0.0010, trig) * (0.45 + 0.55 * n);
-    contact = (n : fi.svf.bp(min(0.42 * ma.SR, max(650.0, f0 * 2.8)), 1.4)) * sq.exp_decay(0.0022, trig) * (1.45 + 0.95 * hardness)
-            + (n : fi.svf.hp(min(0.42 * ma.SR, max(1200.0, f0 * 3.6)), 0.9)) * sq.exp_decay(0.0012, trig) * (0.8 + 0.6 * hardness);
+    dur = 0.0005 + (1.0 - min(1.0, max(0.0, hardness))) * 0.0009;
+    click_hp = n : fi.highpass(2, 950.0);
+    imp = click_hp * sq.exp_decay(dur, trig);
+    f_band = min(0.42 * ma.SR, max(1600.0, 2200.0 + f0 * 1.6));
+    contact = (click_hp : fi.svf.bp(f_band, 1.35)) * sq.exp_decay(0.0014, trig) * (1.1 + 0.9 * hardness)
+            + (click_hp : fi.svf.hp(min(0.42 * ma.SR, max(3200.0, f0 * 3.8)), 0.85)) * sq.exp_decay(0.0009, trig) * (0.9 + 0.7 * hardness);
 };
 
-// Brass/steel shell casing bounce impact: crisp metallic clink + hollow cylinder ring + subtle floor tap.
+// Stiff cylindrical brass shell modal bank (Chamberlin TPT SVF preserves Q=120..350 in float32,
+// split degenerate mode pairs +2.4/+4.1 Hz for spin beating, zero low-mid < 950 Hz resonance).
+brass_shell_bank(pitch_hz, decay_ms, hardness, exciter) = modes :> *(0.28)
+with {
+    ratio = max(0.55, min(2.2, pitch_hz / 680.0));
+    dscale = max(0.25, min(3.0, decay_ms / 85.0));
+    base_freqs = (1850.0, 3620.0, 4210.0, 5840.0, 7420.0);
+    splits = (2.4, 4.1, 2.4, 4.1, 2.4);
+    t60s = (0.072, 0.052, 0.036, 0.022, 0.013);
+    gains = (1.00, 0.88, 0.76, 0.58, 0.42);
+    mode_pair(i) = (exciter : fi.svf.bp(fa, qa) * (g * tilt * 0.56))
+                 + (exciter : fi.svf.bp(fb, qb) * (g * tilt * 0.48))
+    with {
+        f_base = ba.take(i + 1, base_freqs) * ratio;
+        df = ba.take(i + 1, splits);
+        fa = min(0.43 * ma.SR, max(980.0, f_base));
+        fb = min(0.43 * ma.SR, max(982.0, f_base + df));
+        t60 = max(0.010, ba.take(i + 1, t60s) * dscale);
+        qa = min(350.0, max(120.0, ma.PI * fa * t60 / 6.907755));
+        qb = min(350.0, max(120.0, ma.PI * fb * t60 / 6.907755));
+        g = ba.take(i + 1, gains);
+        tilt = pow(1.0 / (1.0 + 0.14 * i), max(0.0, 1.15 - hardness));
+    };
+    modes = par(i, 5, mode_pair(i));
+};
+
+// Stiff gunsteel rail modal ring using pm.modalModel / pm.modeFilter (for Gauss & PPC barrels).
+rail_modal_bank(f0, decay_ms, exciter) = exciter : pm.modalModel(5, freqs, t60s, gains) : *(0.28)
+with {
+    dscale = max(0.25, min(3.0, decay_ms / 135.0));
+    f_clamp(f) = min(0.42 * ma.SR, max(90.0, f));
+    freqs = (f_clamp(f0), f_clamp(f0 * 2.13), f_clamp(f0 * 3.47), f_clamp(f0 * 5.18), f_clamp(f0 * 7.64));
+    t60s = (0.16 * dscale, 0.11 * dscale, 0.075 * dscale, 0.045 * dscale, 0.025 * dscale);
+    gains = (0.85, 0.72, 0.58, 0.42, 0.28);
+};
+
+// Brass/steel shell casing bounce impact: crisp metallic clink + cylindrical brass shell ring.
 casing_bounce(f0, decay_ms, hardness, seed, trig) = sig
 with {
-    n = tr.noise_s(seed);
-    imp = sq.exp_decay(0.0010, trig) * (0.45 + 0.55 * n);
-    contact = (n : fi.svf.bp(min(0.42 * ma.SR, max(650.0, f0 * 2.8)), 1.4)) * sq.exp_decay(0.0022, trig) * (1.45 + 0.95 * hardness)
-            + (n : fi.svf.hp(min(0.42 * ma.SR, max(1200.0, f0 * 3.6)), 0.9)) * sq.exp_decay(0.0012, trig) * (0.8 + 0.6 * hardness);
-    ring = imp : modal_bank(max(220.0, f0), max(18.0, decay_ms), 0.72 + 0.65 * hardness);
-    thud = sb.mech_thump(max(65.0, f0 * 0.28), max(0.008, decay_ms * 0.00025), seed + 71, trig) * (0.18 + 0.22 * (1.0 - hardness));
-    raw = (ring * (1.35 + 0.65 * hardness) + contact + thud) * 1.45;
+    ex = casing_exciter(f0, hardness, seed, trig);
+    imp = ex : _, !;
+    contact = ex : !, _;
+    ring = imp : brass_shell_bank(f0, decay_ms, hardness);
+    raw = (ring * (1.45 + 0.55 * hardness) + contact * 0.95) : fi.highpass(2, 950.0);
     sig = min(20.0, max(-20.0, raw)) : aa.tanh1;
 };
 

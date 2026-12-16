@@ -6,6 +6,7 @@ lib tr="transient.lib"
 lib sb="sub_punch.lib"
 lib mm="metal_modal.lib"
 lib pg="plasma_grit.lib"
+lib wt="wavetables.lib"
 lib fx="space.lib"
 
 trigger trig path=/trigger
@@ -45,20 +46,19 @@ sig throb = 1.0 - @/weapon/pulse_depth * (0.5 - 0.5 * os.osc(@/weapon/pulse_hz *
 sig freq_l = @/weapon/f_lo_hz + (@/weapon/f_hi_hz - @/weapon/f_lo_hz) * energy
 sig freq_r = freq_l * 1.014
 
-sig phase_l = (+(freq_l / ma.SR) : *(1.0 - trig) : ma.frac) ~ _
-sig phase_r = (+(freq_r / ma.SR) : *(1.0 - trig) : ma.frac) ~ _
-
-# Deep magnetic transformer rumble + restrained coil harmonic whine (non-siren)
-sig mag_hum = (os.osc(max(36.0, freq_l * 0.35)) + 0.65 * os.osc(max(24.0, freq_l * 0.175))) : sb.asym_sat(1.65 + 0.9 * @/weapon/grit, 0.25) : *(0.58)
-sig whine_l = sin(2.0 * ma.PI * phase_l + sin(2.0 * ma.PI * ma.frac(phase_l * 2.01)) * (0.30 + 0.75 * @/weapon/grit)) * @/weapon/whine_mix
-sig whine_r = sin(2.0 * ma.PI * phase_r + sin(2.0 * ma.PI * ma.frac(phase_r * 2.01)) * (0.30 + 0.75 * @/weapon/grit)) * @/weapon/whine_mix
+# Deep magnetic transformer rumble + rail wavetable non-integer FM (1:3.4 / 1:7.8) + ring-mod electromagnetic tearing
+sig mod_idx = 0.55 + (1.85 * @/weapon/grit) * (0.45 + 0.55 * (1.0 - r_norm))
+sig mag_hum = (wt.rail_osc(max(36.0, freq_l * 0.35), trig) + 0.65 * wt.rail_osc(max(24.0, freq_l * 0.175), trig))
+    : fi.lowpass(2, 340.0) : sb.asym_sat(1.65 + 0.9 * @/weapon/grit, 0.25) : *(0.62)
+sig whine_l = wt.rail_fm(freq_l, mod_idx, trig) * 0.72 * @/weapon/whine_mix
+sig whine_r = wt.rail_fm(freq_r, mod_idx, trig) * 0.72 * @/weapon/whine_mix
 
 sig n1 = tr.noise_s(211)
 sig n2 = tr.noise_s(212)
 sig sparks_l = ((abs(n1) > 0.76) * 2.5 + 0.32) * n1
 sig sparks_r = ((abs(n2) > 0.76) * 2.5 + 0.32) * n2
-sig arc_l = (sparks_l : fi.svf.bp(min(0.42 * ma.SR, freq_l * 2.6 + 520.0), 1.45)) * (0.35 + 0.85 * energy) * @/weapon/arc_mix
-sig arc_r = (sparks_r : fi.svf.bp(min(0.42 * ma.SR, freq_r * 2.6 + 560.0), 1.45)) * (0.35 + 0.85 * energy) * @/weapon/arc_mix
+sig arc_l = (sparks_l : fi.svf.bp(min(0.42 * ma.SR, freq_l * 2.6 + 520.0), 1.45)) * (0.45 + 0.75 * wt.rail_osc(freq_l * 0.75, trig)) * (0.35 + 0.85 * energy) * @/weapon/arc_mix
+sig arc_r = (sparks_r : fi.svf.bp(min(0.42 * ma.SR, freq_r * 2.6 + 560.0), 1.45)) * (0.45 + 0.75 * wt.rail_osc(freq_r * 0.75, trig)) * (0.35 + 0.85 * energy) * @/weapon/arc_mix
 
 sig vent_l = (tr.noise_s(311) : fi.svf.bp(1850.0, 0.90)) * (0.28 + 0.75 * (1.0 - r_norm + f_norm)) * @/weapon/vent_mix
 sig vent_r = (tr.noise_s(312) : fi.svf.bp(1980.0, 0.90)) * (0.28 + 0.75 * (1.0 - r_norm + f_norm)) * @/weapon/vent_mix
@@ -68,11 +68,12 @@ sig latch_l = (tr.pneumatic_click(2450.0, 1750.0, 34.0, 411, latch_trig) * 0.95
 sig latch_r = (tr.pneumatic_click(2380.0, 1690.0, 34.0, 412, latch_trig) * 0.95
     + sb.mech_thump(95.0, 0.075, 511, latch_trig) * 0.85) * @/weapon/latch_mix
 
-housing hull_l in=(latch_l + mag_hum * 0.25) f0=@/housing/f0_hz decay_ms=105.0 brightness=0.66 alloy=titanium gain=0.30
-housing hull_r in=(latch_r + mag_hum * 0.25) f0=(@/housing/f0_hz + 8.0) decay_ms=108.0 brightness=0.66 alloy=titanium gain=0.30
+sig hull_l = mm.rail_modal_bank(@/housing/f0_hz, 105.0, latch_l + mag_hum * 0.25) * 0.95
+sig hull_r = mm.rail_modal_bank(@/housing/f0_hz + 8.0, 108.0, latch_r + mag_hum * 0.25) * 0.95
 
 output = ((mag_hum + whine_l + arc_l * 0.78 + vent_l * 0.75) * throb * env * (0.35 + 0.65 * fall_taper) + latch_l * 0.88 + hull_l,
           (mag_hum + whine_r + arc_r * 0.78 + vent_r * 0.75) * throb * env * (0.35 + 0.65 * fall_taper) + latch_r * 0.88 + hull_r)
+    : par(i, 2, wt.chassis_ir)
     : fx.chassis_chamber(10.5, 2100.0, @/mix/chamber_wet)
     : fx.stereo_width(@/mix/stereo_width)
     : par(i, 2, sb.safe_limit(1.22, 0.91))

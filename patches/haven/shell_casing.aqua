@@ -46,23 +46,31 @@ sig train_r = b0_trig
     + b6_trig * (@/casing/bounce_gain * 0.14)
 
 sig imp_l, contact_l = mm.casing_exciter(@/casing/f0_hz, @/casing/hardness, 801, train_l)
-sig imp_r, contact_r = mm.casing_exciter(@/casing/f0_hz * 1.03, @/casing/hardness, 811, train_r)
+sig imp_r, contact_r = mm.casing_exciter(@/casing/f0_hz * 1.02, @/casing/hardness, 811, train_r)
 
-sig tap_l = sb.mech_thump(max(65.0, @/casing/f0_hz * 0.28), max(0.008, @/casing/decay_ms * 0.00025), 872, b0_trig) * (0.18 + 0.22 * (1.0 - @/casing/hardness))
-    + (tr.noise_s(873) : fi.svf.lp(min(0.35 * ma.SR, max(90.0, @/casing/f0_hz * 0.55)), 1.1)) * sq.exp_decay(0.006, max(0.0, train_l - b0_trig)) * (0.45 + 0.55 * (1.0 - @/casing/hardness))
-sig tap_r = sb.mech_thump(max(65.0, @/casing/f0_hz * 0.29), max(0.008, @/casing/decay_ms * 0.00025), 882, b0_trig) * (0.18 + 0.22 * (1.0 - @/casing/hardness))
-    + (tr.noise_s(883) : fi.svf.lp(min(0.35 * ma.SR, max(90.0, @/casing/f0_hz * 0.55)), 1.1)) * sq.exp_decay(0.006, max(0.0, train_r - b0_trig)) * (0.45 + 0.55 * (1.0 - @/casing/hardness))
+# Subtle 2-4% per-bounce pitch jitter latched across the shared L/R resonators (zero extra resonator instances)
+sig any_b = (b0_trig + b1_trig + b2_trig + b3_trig + b4_trig + b5_trig + b6_trig) > 0.05
+sig jit_raw_l = select2(b1_trig > 0.5, select2(b2_trig > 0.5, select2(b3_trig > 0.5, select2(b4_trig > 0.5, select2(b5_trig > 0.5, select2(b6_trig > 0.5, 1.000, 0.968), 1.032), 0.974), 1.026), 0.964), 1.035)
+sig jit_raw_r = select2(b1_trig > 0.5, select2(b2_trig > 0.5, select2(b3_trig > 0.5, select2(b4_trig > 0.5, select2(b5_trig > 0.5, select2(b6_trig > 0.5, 1.000, 1.029), 0.971), 1.036), 0.978), 1.024), 0.967)
+sig jit_l = max(0.95, ba.latch(any_b, jit_raw_l))
+sig jit_r = max(0.95, ba.latch(any_b, jit_raw_r))
 
-housing shell_l in=imp_l f0=max(220.0, @/casing/f0_hz) decay_ms=@/casing/decay_ms brightness=(0.68 + 0.60 * @/casing/hardness) alloy=brass gain=(1.45 + 0.65 * @/casing/hardness)
-housing shell_r in=imp_r f0=(max(220.0, @/casing/f0_hz) * 1.03) decay_ms=(@/casing/decay_ms * 1.05) brightness=(0.68 + 0.60 * @/casing/hardness) alloy=brass gain=(1.45 + 0.65 * @/casing/hardness)
+# Ultra-short high-passed 0.5-1.5 ms Hertzian floor contact clicks (zero <950 Hz bongo membrane thump)
+sig click_dur = 0.0005 + (1.0 - @/casing/hardness) * 0.0009
+sig click_l = (tr.noise_s(872) : fi.highpass(2, 950.0) : fi.svf.bp(min(0.42 * ma.SR, 2400.0 + 1800.0 * @/casing/hardness), 1.15)) * sq.exp_decay(click_dur, train_l) * (0.65 + 0.55 * @/casing/hardness)
+sig click_r = (tr.noise_s(882) : fi.highpass(2, 950.0) : fi.svf.bp(min(0.42 * ma.SR, 2550.0 + 1800.0 * @/casing/hardness), 1.15)) * sq.exp_decay(click_dur, train_r) * (0.65 + 0.55 * @/casing/hardness)
 
-sig body_l = sb.safe_tanh1((shell_l + contact_l + tap_l) * 1.45)
-sig body_r = sb.safe_tanh1((shell_r + contact_r + tap_r) * 1.45)
+# Shared L/R stiff cylindrical brass shell modal banks (1850..7420 Hz scaled, split pairs, high Q)
+sig shell_l = mm.brass_shell_bank(@/casing/f0_hz * jit_l, @/casing/decay_ms, @/casing/hardness, imp_l) * (1.85 + 0.75 * @/casing/hardness)
+sig shell_r = mm.brass_shell_bank(@/casing/f0_hz * 1.007 * jit_r, @/casing/decay_ms * 1.02, @/casing/hardness, imp_r) * (1.85 + 0.75 * @/casing/hardness)
+
+sig body_l = sb.safe_tanh1((shell_l + contact_l * 0.85 + click_l * 1.15) * 1.45) : fi.highpass(2, 950.0)
+sig body_r = sb.safe_tanh1((shell_r + contact_r * 0.85 + click_r * 1.15) * 1.45) : fi.highpass(2, 950.0)
 
 sig pan_l = 1.0 - max(0.0, @/casing/pan) * 0.45
 sig pan_r = 1.0 + min(0.0, @/casing/pan) * 0.45
 
 output = (body_l * pan_l, body_r * pan_r)
-    : fx.chassis_chamber(11.0, 3200.0, @/mix/chamber_wet)
-    : fx.stereo_width(@/mix/stereo_width)
+    : fx.chassis_chamber(6.5, 3400.0, @/mix/chamber_wet * 0.45)
+    : fx.stereo_width(@/mix/stereo_width * 0.75)
     : par(i, 2, sb.safe_limit(1.28, 0.92))

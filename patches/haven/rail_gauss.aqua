@@ -6,6 +6,7 @@ lib tr="transient.lib"
 lib sb="sub_punch.lib"
 lib mm="metal_modal.lib"
 lib pg="plasma_grit.lib"
+lib wt="wavetables.lib"
 lib fx="space.lib"
 
 trigger trig path=/trigger
@@ -30,31 +31,36 @@ param /mix/stereo_width default=0.82 min=0.0 max=1.5 step=0.01 rate=instant
 stage fire at=@/weapon/charge_s
 stage coil at=(@/weapon/charge_s + 0.085)
 
-# Brief rising magnetic coil chirp + firing sear click
-sig pre_c = tr.coil_charge(@/weapon/charge_f0_hz, @/weapon/charge_f1_hz, @/weapon/charge_s, 111, trig) * @/weapon/charge_mix
-    + tr.pneumatic_click(2700.0, 1650.0, 18.0, 211, trig) * 0.34
-sig pre_l = pre_c + tr.arc_crackle(0.45, 2300.0, 0.06, 221, trig) * 0.26 * @/weapon/charge_mix
-sig pre_r = pre_c + tr.arc_crackle(0.45, 2450.0, 0.06, 222, trig) * 0.26 * @/weapon/charge_mix
+# Brief magnetic coil charge (rail wavetable + ring-mod tearing) + firing sear click
+sig pre_c = tr.coil_charge(@/weapon/charge_f0_hz * 0.72, @/weapon/charge_f1_hz * 0.55, @/weapon/charge_s, 111, trig) * (@/weapon/charge_mix * 0.75)
+    + tr.pneumatic_click(2700.0, 1650.0, 18.0, 211, trig) * 0.38
+sig pre_l = pre_c + tr.arc_crackle(0.45, 2300.0, 0.06, 221, trig) * 0.28 * @/weapon/charge_mix
+sig pre_r = pre_c + tr.arc_crackle(0.45, 2450.0, 0.06, 222, trig) * 0.28 * @/weapon/charge_mix
 
-# Supersonic projectile crack + chest-punching electromagnetic detonation
+# Supersonic projectile crack + compressed gunshot transient + chest-punching electromagnetic detonation
 sig blast_c = sb.cannon_blast(@/weapon/blast_hz, 46.0, @/weapon/blast_dur_s, @/weapon/roar_hz, 301, fire_trig) * 1.05
+sig gun_crack = tr.ballistic_crack(@/weapon/snap_hz * 0.82, 880.0, 0.045, 405, fire_trig) * 0.85
 
-sig crack_l = (tr.em_snap(@/weapon/snap_hz, 360.0, 14.0, 401, fire_trig) * 0.92
+sig crack_l = (tr.em_snap(@/weapon/snap_hz, 360.0, 14.0, 401, fire_trig) * 0.85
     + tr.arc_crackle(0.78, 2600.0, 0.14, 501, fire_trig) * 0.72
-    + pg.plasma_whip(@/weapon/whip_hz, 165.0, 0.14, 0.72, 601, fire_trig) * 0.42) * @/weapon/arc_mix
-sig crack_r = (tr.em_snap(@/weapon/snap_hz * 0.97, 375.0, 14.0, 402, fire_trig) * 0.92
+    + pg.plasma_whip(@/weapon/whip_hz, 165.0, 0.14, 0.72, 601, fire_trig) * 0.38 + gun_crack) * @/weapon/arc_mix
+sig crack_r = (tr.em_snap(@/weapon/snap_hz * 0.97, 375.0, 14.0, 402, fire_trig) * 0.85
     + tr.arc_crackle(0.78, 2480.0, 0.14, 502, fire_trig) * 0.72
-    + pg.plasma_whip(@/weapon/whip_hz * 0.96, 172.0, 0.145, 0.72, 602, fire_trig) * 0.42) * @/weapon/arc_mix
+    + pg.plasma_whip(@/weapon/whip_hz * 0.96, 172.0, 0.145, 0.72, 602, fire_trig) * 0.38 + gun_crack) * @/weapon/arc_mix
 
-# Titanium rail recoil ring + brief discharge whine
-strike clank_l kind=clank trig=fire_trig f0=@/housing/rail_f0_hz decay_ms=@/housing/decay_ms grit=0.72 seed=701 gain=0.52
-strike clank_r kind=clank trig=fire_trig f0=(@/housing/rail_f0_hz + 9.0) decay_ms=(@/housing/decay_ms + 5.0) grit=0.72 seed=702 gain=0.52
+# Titanium rail recoil ring (pm.modeFilter) + subtle thermal vent tail
+strike clank_l kind=clank trig=fire_trig f0=@/housing/rail_f0_hz decay_ms=@/housing/decay_ms grit=0.72 seed=701 gain=0.45
+strike clank_r kind=clank trig=fire_trig f0=(@/housing/rail_f0_hz + 9.0) decay_ms=(@/housing/decay_ms + 5.0) grit=0.72 seed=702 gain=0.45
 
-sig rail_l = clank_l + pg.cooldown_whine(620.0, 115.0, 0.20, 801, coil_trig) * 0.20
-sig rail_r = clank_r + pg.cooldown_whine(595.0, 110.0, 0.20, 802, coil_trig) * 0.20
+sig ring_l = mm.rail_modal_bank(@/housing/rail_f0_hz, @/housing/decay_ms, crack_l * 0.38 + blast_c * 0.25)
+sig ring_r = mm.rail_modal_bank(@/housing/rail_f0_hz + 9.0, @/housing/decay_ms + 5.0, crack_r * 0.38 + blast_c * 0.25)
+
+sig rail_l = clank_l + ring_l + pg.cooldown_whine(620.0, 115.0, 0.20, 801, coil_trig) * 0.35
+sig rail_r = clank_r + ring_r + pg.cooldown_whine(595.0, 110.0, 0.20, 802, coil_trig) * 0.35
 
 output = (pre_l + crack_l * 0.85 + blast_c + rail_l,
           pre_r + crack_r * 0.85 + blast_c + rail_r)
+    : par(i, 2, wt.barrel_ir)
     : fx.chassis_chamber(8.5, 2350.0, @/mix/chamber_wet)
     : fx.canyon_tail(14.0, @/mix/canyon_tail_s, 450.0, 260.0, @/mix/canyon_wet)
     : fx.stereo_width(@/mix/stereo_width)
