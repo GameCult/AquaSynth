@@ -1,0 +1,38 @@
+# Haven-style Rocket / Missile Doppler Passby — stereo modular .aqua port
+patch channels=2 duration=1.08
+
+lib sq = "stage_seq.lib"
+lib tr = "transient.lib"
+lib sb = "sub_punch.lib"
+lib pg = "plasma_grit.lib"
+lib fx = "space.lib"
+
+trigger trig path=/trigger
+
+param /weapon/pass_dur_s default=1.05 min=0.35 max=2.50 step=0.01 rate=instant
+param /weapon/peak_frac default=0.34 min=0.15 max=0.75 step=0.01 rate=instant
+param /weapon/roar_hz default=175.0 min=85.0 max=380.0 step=2.0 rate=instant
+param /weapon/whistle_hz default=1180.0 min=350.0 max=2800.0 step=10.0 rate=instant
+param /weapon/air_hz default=2650.0 min=900.0 max=5400.0 step=20.0 rate=instant
+param /weapon/doppler_shift default=0.45 min=0.15 max=0.68 step=0.01 rate=instant
+param /weapon/steepness default=7.5 min=2.5 max=14.0 step=0.1 rate=instant
+param /weapon/grit default=0.72 min=0.15 max=1.00 step=0.01 rate=instant
+param /weapon/pan_sweep default=0.58 min=-1.00 max=1.00 step=0.02 rate=instant
+param /mix/chamber_wet default=0.20 min=0.00 max=1.00 step=0.01 rate=instant
+param /mix/canyon_wet default=0.35 min=0.00 max=1.00 step=0.01 rate=instant
+param /mix/canyon_tail_s default=0.75 min=0.15 max=2.50 step=0.05 rate=instant
+param /mix/stereo_width default=0.95 min=0.00 max=1.50 step=0.01 rate=instant
+
+sig u = sq.ramp_s(0.0, @/weapon/pass_dur_s, trig)
+sig pan = @/weapon/pan_sweep * ma.tanh(6.0 * (u - @/weapon/peak_frac))
+sig gain_l = sqrt(max(0.08, 0.5 * (1.0 - pan)))
+sig gain_r = sqrt(max(0.08, 0.5 * (1.0 + pan)))
+
+sig pass_l = pg.doppler_whoosh(@/weapon/roar_hz, @/weapon/whistle_hz, @/weapon/air_hz, @/weapon/pass_dur_s, @/weapon/peak_frac, @/weapon/doppler_shift, @/weapon/steepness, @/weapon/grit, 761, trig)
+sig pass_r = pg.doppler_whoosh(@/weapon/roar_hz * 1.03, @/weapon/whistle_hz * 0.985, @/weapon/air_hz * 0.96, @/weapon/pass_dur_s, @/weapon/peak_frac, @/weapon/doppler_shift, @/weapon/steepness, @/weapon/grit, 762, trig) : de.delay(256, 37)
+
+output = (pass_l * gain_l, pass_r * gain_r)
+    : fx.chassis_chamber(9.0, 2600.0, @/mix/chamber_wet)
+    : fx.canyon_tail(12.0, @/mix/canyon_tail_s, 620.0, 210.0, @/mix/canyon_wet)
+    : fx.stereo_width(@/mix/stereo_width)
+    : par(i, 2, sb.safe_limit(1.24, 0.92))

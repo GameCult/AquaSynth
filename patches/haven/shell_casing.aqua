@@ -1,0 +1,56 @@
+# Haven-style Shell Casing Drop & Multi-Bounce Clink (SC1..SC9) — stereo modular .aqua port
+patch channels=2 duration=1.20
+
+lib sq = "stage_seq.lib"
+lib tr = "transient.lib"
+lib sb = "sub_punch.lib"
+lib mm = "metal_modal.lib"
+lib fx = "space.lib"
+
+trigger t0 path=/trigger
+
+param /casing/onset_s default=0.075 min=0.005 max=0.25 step=0.005 rate=instant
+param /casing/f0_hz default=680.0 min=160.0 max=2800.0 step=10.0 rate=instant
+param /casing/decay_ms default=85.0 min=18.0 max=260.0 step=2.0 rate=instant
+param /casing/hardness default=0.65 min=0.05 max=1.00 step=0.01 rate=instant
+param /casing/bounce_span_s default=0.32 min=0.04 max=0.80 step=0.01 rate=instant
+param /casing/bounce_gain default=0.58 min=0.05 max=1.10 step=0.01 rate=instant
+param /casing/double_hit_mix default=0.25 min=0.00 max=1.10 step=0.01 rate=instant
+param /casing/pan default=0.06 min=-0.75 max=0.75 step=0.01 rate=instant
+param /mix/chamber_wet default=0.38 min=0.00 max=1.00 step=0.01 rate=instant
+param /mix/stereo_width default=0.92 min=0.00 max=1.50 step=0.01 rate=instant
+
+stage b0 at=@/casing/onset_s trig=t0
+stage b1 at=(@/casing/onset_s + 0.024) trig=t0
+stage b2 at=(@/casing/onset_s + @/casing/bounce_span_s * 0.20) trig=t0
+stage b3 at=(@/casing/onset_s + @/casing/bounce_span_s * 0.39) trig=t0
+stage b4 at=(@/casing/onset_s + @/casing/bounce_span_s * 0.58) trig=t0
+stage b5 at=(@/casing/onset_s + @/casing/bounce_span_s * 0.77) trig=t0
+stage b6 at=(@/casing/onset_s + @/casing/bounce_span_s * 0.96) trig=t0
+
+sig imp_l = mm.casing_bounce(@/casing/f0_hz, @/casing/decay_ms, @/casing/hardness, 801, b0_trig)
+    + mm.casing_bounce(@/casing/f0_hz * 1.04, @/casing/decay_ms * 0.92, @/casing/hardness, 802, b1_trig) * @/casing/double_hit_mix
+    + mm.casing_bounce(@/casing/f0_hz * 0.97, @/casing/decay_ms * 0.85, @/casing/hardness, 803, b2_trig) * (@/casing/bounce_gain * 0.65)
+    + mm.casing_bounce(@/casing/f0_hz * 1.08, @/casing/decay_ms * 0.76, @/casing/hardness, 804, b3_trig) * (@/casing/bounce_gain * 0.45)
+    + mm.casing_bounce(@/casing/f0_hz * 0.93, @/casing/decay_ms * 0.68, @/casing/hardness, 805, b4_trig) * (@/casing/bounce_gain * 0.30)
+    + mm.casing_bounce(@/casing/f0_hz * 1.12, @/casing/decay_ms * 0.58, @/casing/hardness, 806, b5_trig) * (@/casing/bounce_gain * 0.20)
+    + mm.casing_bounce(@/casing/f0_hz * 1.02, @/casing/decay_ms * 0.48, @/casing/hardness, 807, b6_trig) * (@/casing/bounce_gain * 0.13)
+
+sig imp_r = mm.casing_bounce(@/casing/f0_hz * 1.015, @/casing/decay_ms * 1.04, @/casing/hardness, 811, b0_trig)
+    + mm.casing_bounce(@/casing/f0_hz * 1.055, @/casing/decay_ms * 0.95, @/casing/hardness, 812, b1_trig) * @/casing/double_hit_mix
+    + mm.casing_bounce(@/casing/f0_hz * 0.985, @/casing/decay_ms * 0.88, @/casing/hardness, 813, b2_trig) * (@/casing/bounce_gain * 0.62)
+    + mm.casing_bounce(@/casing/f0_hz * 1.095, @/casing/decay_ms * 0.79, @/casing/hardness, 814, b3_trig) * (@/casing/bounce_gain * 0.48)
+    + mm.casing_bounce(@/casing/f0_hz * 0.945, @/casing/decay_ms * 0.71, @/casing/hardness, 815, b4_trig) * (@/casing/bounce_gain * 0.28)
+    + mm.casing_bounce(@/casing/f0_hz * 1.135, @/casing/decay_ms * 0.61, @/casing/hardness, 816, b5_trig) * (@/casing/bounce_gain * 0.22)
+    + mm.casing_bounce(@/casing/f0_hz * 1.035, @/casing/decay_ms * 0.50, @/casing/hardness, 817, b6_trig) * (@/casing/bounce_gain * 0.14)
+
+housing shell_l in=imp_l f0=@/casing/f0_hz decay_ms=@/casing/decay_ms brightness=(0.55 + 0.55 * @/casing/hardness) alloy=brass gain=0.45
+housing shell_r in=imp_r f0=(@/casing/f0_hz * 1.03) decay_ms=(@/casing/decay_ms * 1.05) brightness=(0.55 + 0.55 * @/casing/hardness) alloy=brass gain=0.45
+
+sig pan_l = 1.0 - max(0.0, @/casing/pan) * 0.45
+sig pan_r = 1.0 + min(0.0, @/casing/pan) * 0.45
+
+output = ((imp_l * 0.68 + shell_l) * pan_l, (imp_r * 0.68 + shell_r) * pan_r)
+    : fx.chassis_chamber(11.0, 3200.0, @/mix/chamber_wet)
+    : fx.stereo_width(@/mix/stereo_width)
+    : par(i, 2, sb.safe_limit(1.28, 0.92))
