@@ -18,6 +18,7 @@ surfaces:
   daemon_tool: tools/AquaSynthDaemon/AquaSynthDaemon.csproj
   dings_mcp_service: tools/AquaSynthDingsMcp
   dings_audio_host: tools/AquaSynthDingsHost
+  audio_critic: tools/aqua-critic
   dings_contract: src/AquaSynth.Dings
   auditory_notification_research: docs/research/auditory-notifications/README.md
   verse_service_contract: docs/verse-service-contract.md

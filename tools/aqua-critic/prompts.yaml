@@ -1,0 +1,145 @@
+version: 1
+# Blind target vs adversarial failure-mode prompt banks for LAION-CLAP evaluation.
+# Each family defines:
+#   target: list of concise acoustic descriptions of the intended physical sound
+#   foils:  list of adversarial failure-mode labels (wrong instrument/timbre/synthetic artifacts)
+#   patch_aliases: optional list of patch stems that map to this family
+
+families:
+  shell_casing:
+    patch_aliases:
+      - shell_casing
+    target:
+      - "small brass bullet shell casing dropping and clinking on a hard metal or concrete floor, bright metallic ringing bounces"
+      - "spent brass cartridge casing bouncing and rattling on hard ground"
+    foils:
+      - "xylophone or marimba wooden mallet note"
+      - "bongo or hand drum percussion hit"
+      - "8-bit chiptune retro video game synth beep"
+      - "human footsteps walking on gravel or floor"
+      - "pure electronic sine wave test beep"
+      - "heavy artillery cannon explosion"
+      - "sci-fi laser beam zap"
+
+  erml_laser:
+    patch_aliases:
+      - erml_laser
+      - heavy_beam_laser
+      - pulse_laser
+      - laser_ams
+      - laser_cockpit_int
+    target:
+      - "sci-fi mech high energy laser weapon beam firing with plasma sizzle and cooling hiss"
+      - "focused directed energy laser discharge with sharp snap and sustained beam hum"
+    foils:
+      - "8-bit chiptune arcade synth pew"
+      - "pure continuous sine wave oscillator tone"
+      - "xylophone or marimba mallet"
+      - "acoustic drum or percussion"
+      - "brass shell casing clinking on floor"
+      - "white noise radio static hiss only"
+
+  heavy_gauss:
+    patch_aliases:
+      - heavy_gauss
+      - rail_gauss
+      - gauss_charge
+    target:
+      - "sci-fi electromagnetic railgun or gauss rifle discharge with supersonic crack, metallic snap, and electrical whine"
+      - "high velocity electromagnetic coilgun shot with sharp transient crack and capacitor hum"
+    foils:
+      - "8-bit chiptune video game noise"
+      - "bongo or hand drum hit"
+      - "xylophone mallet note"
+      - "pure sine wave beep"
+      - "brass shell casing clinking"
+      - "flamethrower steady gas roar"
+
+  heavy_reload:
+    patch_aliases:
+      - heavy_reload
+    target:
+      - "heavy mechanical cannon reload with metallic bolt slide, latch clack, breech lock, and pneumatic hiss"
+      - "mechanical firearm or autocannon loading mechanism with steel clunks and spring latch"
+    foils:
+      - "xylophone or marimba musical notes"
+      - "bongo or hand drum rhythm"
+      - "8-bit chiptune synth effect"
+      - "human footsteps on floor"
+      - "sci-fi laser beam"
+      - "continuous pure sine wave beep"
+
+  autocannon:
+    patch_aliases:
+      - autocannon
+      - lbx_scatter
+      - machine_gun
+      - rotary_cannon
+    target:
+      - "heavy mechanical autocannon gunshot blast with punchy muzzle thump and metallic breech clack"
+      - "ballistic cannon fire with sharp crack, low impact punch, and mechanical recoil"
+    foils:
+      - "8-bit chiptune retro explosion"
+      - "bongo or hand drum hit"
+      - "xylophone or marimba"
+      - "pure electronic sine wave"
+      - "small brass shell casing clinking"
+      - "sci-fi laser beam zap"
+
+  actuator_ui:
+    patch_aliases:
+      - actuator_ui
+    target:
+      - "robotic mechanical servo actuator whine with metal latch click and cockpit confirmation tone"
+      - "motorized mech turret servo whirring and mechanical lock engagement"
+    foils:
+      - "8-bit chiptune melody"
+      - "xylophone or marimba"
+      - "bongo or hand drum"
+      - "human footsteps"
+      - "heavy artillery explosion"
+      - "continuous pure sine wave hum"
+
+  missile_launch:
+    patch_aliases:
+      - missile_launch
+      - missile_passby
+    target:
+      - "rocket launcher salvo firing with pneumatic tube pop and roaring exhaust plume hiss"
+      - "military missile ignition whoosh and turbulent rocket motor roar"
+    foils:
+      - "8-bit chiptune video game sound"
+      - "xylophone or marimba"
+      - "bongo or hand drum"
+      - "pure sine wave beep"
+      - "brass shell casing clinking"
+      - "small mechanical click"
+
+  ppc_cannon:
+    patch_aliases:
+      - ppc_cannon
+      - ppc_charge
+    target:
+      - "sci-fi particle cannon plasma discharge with crackling electric arc snap and deep thunderous boom"
+      - "high energy plasma weapon blast with electric whip crack and sub bass shockwave"
+    foils:
+      - "8-bit chiptune synth zap"
+      - "xylophone or marimba"
+      - "bongo or hand drum"
+      - "pure sine wave tone"
+      - "brass shell casing clinking"
+      - "human footsteps"
+
+  flamer_jet:
+    patch_aliases:
+      - flamer_jet
+    target:
+      - "flamethrower pressurized fuel ignition pop and roaring turbulent fire jet with shutoff valve clunk"
+      - "burning gas torch jet roar and pressurized flame hiss"
+    foils:
+      - "8-bit chiptune white noise"
+      - "xylophone or marimba"
+      - "bongo or hand drum"
+      - "pure sine wave tone"
+      - "brass shell casing clinking"
+      - "sci-fi laser zap"
