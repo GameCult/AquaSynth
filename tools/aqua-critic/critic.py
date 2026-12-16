@@ -400,6 +400,10 @@ def find_render_command(
         return [str(Path(render_bin))]
     bin_dir = repo_root / "tools" / "FaustNativeRender" / "bin" / "Release"
     if bin_dir.exists():
+        # Prefer `dotnet <dll>` so DOTNET_ROOT mismatch does not break apphost launch.
+        for candidate in sorted(bin_dir.glob("net*/FaustNativeRender.dll")):
+            if candidate.is_file():
+                return ["dotnet", str(candidate)]
         exe_name = "FaustNativeRender.exe" if os.name == "nt" else "FaustNativeRender"
         for candidate in sorted(bin_dir.glob(f"net*/{exe_name}")):
             if candidate.is_file():
