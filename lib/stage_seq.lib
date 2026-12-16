@@ -33,3 +33,15 @@ ar_pow(att, rel, curve, trig) = pow(en.ar(max(0.0002, att), max(0.0005, rel), tr
 
 // Exponential ASR over a timed gate window (`att`/`rel` in T60 seconds).
 asr_exp(att, rel, gate) = en.are(max(0.0005, att), max(0.0005, rel), gate);
+
+// Periodic pulse gate + rising-edge trigger inside [t0, t0 + dur) (`rate_hz <= 0.05` = single continuous gate).
+pulse_gate(rate_hz, duty, t0, dur, trig) = select2(rate_hz > 0.05, win, win & (ma.frac(max(0.0, t - t0) * max(0.05, rate_hz)) < max(0.05, min(0.95, duty))))
+with {
+    t = elapsed_s(trig);
+    win = gate_s(t0, dur, trig);
+};
+
+pulse_trig(rate_hz, duty, t0, dur, trig) = g > g'
+with {
+    g = pulse_gate(rate_hz, duty, t0, dur, trig);
+};

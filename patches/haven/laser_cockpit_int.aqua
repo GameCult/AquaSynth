@@ -1,0 +1,61 @@
+# Haven-style Cockpit Interior Laser — muffled hull-conducted hum, capacitor thump & optional pulse chop
+patch channels=2 duration=1.28
+
+lib sq = "stage_seq.lib"
+lib tr = "transient.lib"
+lib sb = "sub_punch.lib"
+lib mm = "metal_modal.lib"
+lib pg = "plasma_grit.lib"
+lib fx = "space.lib"
+
+trigger trig path=/trigger
+
+param /weapon/beam_dur_s default=1.02 min=0.20 max=2.5 step=0.01 rate=instant
+param /weapon/pulse_hz default=0.0 min=0.0 max=20.0 step=0.1 rate=instant
+param /weapon/duty default=0.52 min=0.20 max=0.85 step=0.01 rate=instant
+param /weapon/cool_at_s default=0.98 min=0.15 max=2.5 step=0.01 rate=instant
+param /weapon/roar_hz default=48.0 min=28.0 max=140.0 step=0.5 rate=instant
+param /weapon/thump_hz default=82.0 min=42.0 max=180.0 step=1.0 rate=instant
+param /weapon/grit default=0.66 min=0.0 max=1.0 step=0.01 rate=instant
+param /weapon/bulkhead_hz default=520.0 min=180.0 max=1800.0 step=10.0 rate=instant
+param /weapon/cool_hz default=640.0 min=200.0 max=1600.0 step=10.0 rate=instant
+param /housing/f0_hz default=135.0 min=65.0 max=340.0 step=1.0 rate=instant
+param /housing/decay_ms default=125.0 min=30.0 max=300.0 step=1.0 rate=instant
+param /mix/chamber_wet default=0.34 min=0.0 max=1.0 step=0.01 rate=instant
+param /mix/stereo_width default=0.48 min=0.0 max=1.5 step=0.01 rate=instant
+
+stage cool at=@/weapon/cool_at_s
+
+sig p_gate = sq.pulse_gate(@/weapon/pulse_hz, @/weapon/duty, 0.0, @/weapon/beam_dur_s, trig)
+sig p_trig = sq.pulse_trig(@/weapon/pulse_hz, @/weapon/duty, 0.0, @/weapon/beam_dur_s, trig)
+sig p_env = sq.asr_exp(0.004, 0.032, p_gate)
+sig surge = 0.58 + 0.42 * sq.exp_decay(max(0.15, @/weapon/beam_dur_s * 0.65), trig)
+
+# Hull-conducted capacitor thump + damped relay click
+sig hull_thump = sb.mech_thump(@/weapon/thump_hz, 0.095, 270, p_trig) * 1.15
+sig relay_l = tr.pneumatic_click(920.0, 1150.0, 28.0, 151, p_trig) * 0.42 + hull_thump
+sig relay_r = tr.pneumatic_click(890.0, 1100.0, 28.0, 152, p_trig) * 0.42 + hull_thump
+
+# Muffled internal waveguide hum, swept interior beam core & damped sizzle through cockpit bulkhead
+sig roar_c = pg.plasma_roar(@/weapon/roar_hz, @/weapon/grit, 353, p_trig, p_gate) * p_env * surge * 1.12
+sig core_c = pg.laser_beam_core(680.0, 190.0, 0.25, @/weapon/grit, 453, p_trig, p_gate) * p_env * 0.45
+sig siz_l = pg.plasma_sizzle(1450.0, 480.0, 0.25, 555, p_trig, p_gate) * p_env * 0.52
+sig siz_r = pg.plasma_sizzle(1520.0, 460.0, 0.25, 656, p_trig, p_gate) * p_env * 0.52
+
+# Muffled capacitor discharge & cockpit bulkhead shutoff clunk
+sig cool_l = pg.cooldown_whine(@/weapon/cool_hz, @/weapon/cool_hz * 0.16, 0.22, 757, cool_trig) * 0.62
+    + tr.pneumatic_click(760.0, 880.0, 36.0, 858, cool_trig) * 0.35
+sig cool_r = pg.cooldown_whine(@/weapon/cool_hz * 0.98, @/weapon/cool_hz * 0.15, 0.22, 957, cool_trig) * 0.62
+    + tr.pneumatic_click(735.0, 850.0, 36.0, 968, cool_trig) * 0.35
+
+housing hull_l in=relay_l f0=@/housing/f0_hz decay_ms=@/housing/decay_ms brightness=0.38 alloy=damped gain=0.34
+housing hull_r in=relay_r f0=(@/housing/f0_hz + 5.0) decay_ms=(@/housing/decay_ms + 4.0) brightness=0.38 alloy=damped gain=0.34
+
+sig raw_l = relay_l * 0.72 + roar_c + core_c + siz_l + hull_l + cool_l
+sig raw_r = relay_r * 0.72 + roar_c + core_c + siz_r + hull_r + cool_r
+
+output = (raw_l, raw_r)
+    : par(i, 2, fi.lowpass(3, @/weapon/bulkhead_hz))
+    : fx.chassis_chamber(7.2, max(320.0, @/weapon/bulkhead_hz * 1.35), @/mix/chamber_wet)
+    : fx.stereo_width(@/mix/stereo_width)
+    : par(i, 2, sb.safe_limit(1.20, 0.91))

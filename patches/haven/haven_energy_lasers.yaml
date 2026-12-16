@@ -1,0 +1,494 @@
+version: 1
+family: haven-energy-lasers
+reference_root: "D:\\Google Drive\\Gamecult\\Aetheria\\Audio\\WIP & Ideas\\Haven\\MWO Soundpack"
+coverage_count: 32
+entries:
+  - wav: "C_Heavy Large Laser Pew.wav"
+    patch: "patches/haven/heavy_beam_laser.aqua"
+    duration_s: 1.80
+    params:
+      /weapon/beam_dur_s: 1.42
+      /weapon/cool_at_s: 1.35
+      /weapon/vent_at_s: 1.48
+      /weapon/roar_hz: 42.0
+      /weapon/sub_hz: 64.0
+      /weapon/grit: 0.88
+      /weapon/overload: 0.58
+      /weapon/sizzle_hz: 3100.0
+      /weapon/snap_hz: 2800.0
+      /weapon/cool_hz: 1080.0
+      /housing/f0_hz: 148.0
+  - wav: "C_Heavy Medium Laser Pew.wav"
+    patch: "patches/haven/heavy_beam_laser.aqua"
+    duration_s: 1.69
+    params:
+      /weapon/beam_dur_s: 1.28
+      /weapon/cool_at_s: 1.22
+      /weapon/vent_at_s: 1.34
+      /weapon/roar_hz: 56.0
+      /weapon/sub_hz: 82.0
+      /weapon/grit: 0.84
+      /weapon/overload: 0.52
+      /weapon/sizzle_hz: 3650.0
+      /weapon/snap_hz: 3250.0
+      /weapon/cool_hz: 1320.0
+      /housing/f0_hz: 185.0
+  - wav: "C_Heavy Small Laser.wav"
+    patch: "patches/haven/heavy_beam_laser.aqua"
+    duration_s: 2.07
+    params:
+      /weapon/beam_dur_s: 1.48
+      /weapon/cool_at_s: 1.42
+      /weapon/vent_at_s: 1.54
+      /weapon/roar_hz: 78.0
+      /weapon/sub_hz: 104.0
+      /weapon/grit: 0.90
+      /weapon/overload: 0.62
+      /weapon/sizzle_hz: 4400.0
+      /weapon/snap_hz: 3900.0
+      /weapon/cool_hz: 1680.0
+      /housing/f0_hz: 245.0
+  - wav: "clan micro.wav"
+    patch: "patches/haven/erml_laser.aqua"
+    duration_s: 1.15
+    params:
+      /weapon/beam_dur_s: 0.52
+      /weapon/cool_at_s: 0.48
+      /weapon/vent_at_s: 0.54
+      /weapon/roar_hz: 138.0
+      /weapon/roar_mix: 0.25
+      /weapon/beam_hi_hz: 1850.0
+      /weapon/beam_lo_hz: 680.0
+      /weapon/beam_core_mix: 1.10
+      /weapon/sizzle_hz: 5400.0
+      /weapon/sizzle_end_hz: 2300.0
+      /weapon/snap_hz: 4900.0
+      /weapon/thump_hz: 158.0
+      /weapon/cool_hz: 2600.0
+      /housing/f0_hz: 360.0
+  - wav: "CLAN SP1.wav"
+    patch: "patches/haven/pulse_laser.aqua"
+    duration_s: 1.06
+    params:
+      /weapon/beam_dur_s: 0.82
+      /weapon/pulse_hz: 12.2
+      /weapon/duty: 0.50
+      /weapon/cool_at_s: 0.78
+      /weapon/roar_hz: 96.0
+      /weapon/sizzle_hz: 4700.0
+      /weapon/snap_hz: 4300.0
+      /weapon/thump_hz: 138.0
+      /weapon/beam_hi_hz: 1850.0
+      /weapon/beam_lo_hz: 640.0
+      /weapon/cool_hz: 1950.0
+      /housing/f0_hz: 310.0
+  - wav: "ClanMicroPulseDeeper.wav"
+    patch: "patches/haven/pulse_laser.aqua"
+    duration_s: 1.14
+    params:
+      /weapon/beam_dur_s: 0.88
+      /weapon/pulse_hz: 13.0
+      /weapon/duty: 0.54
+      /weapon/cool_at_s: 0.84
+      /weapon/roar_hz: 74.0
+      /weapon/sizzle_hz: 4100.0
+      /weapon/snap_hz: 3750.0
+      /weapon/thump_hz: 112.0
+      /weapon/beam_hi_hz: 1480.0
+      /weapon/beam_lo_hz: 480.0
+      /weapon/cool_hz: 1650.0
+      /housing/f0_hz: 255.0
+  - wav: "CLL3.wav"
+    patch: "patches/haven/erml_laser.aqua"
+    duration_s: 1.75
+    params:
+      /weapon/beam_dur_s: 1.42
+      /weapon/cool_at_s: 1.36
+      /weapon/vent_at_s: 1.48
+      /weapon/roar_hz: 44.0
+      /weapon/grit: 0.76
+      /weapon/beam_hi_hz: 780.0
+      /weapon/beam_lo_hz: 240.0
+      /weapon/beam_core_mix: 0.48
+      /weapon/sizzle_hz: 3350.0
+      /weapon/sizzle_end_hz: 960.0
+      /weapon/thump_hz: 76.0
+      /weapon/snap_hz: 2950.0
+      /weapon/cool_hz: 1180.0
+      /housing/f0_hz: 162.0
+  - wav: "CLL4.wav"
+    patch: "patches/haven/erml_laser.aqua"
+    duration_s: 1.82
+    params:
+      /weapon/beam_dur_s: 1.48
+      /weapon/cool_at_s: 1.42
+      /weapon/vent_at_s: 1.54
+      /weapon/roar_hz: 40.0
+      /weapon/grit: 0.80
+      /weapon/beam_hi_hz: 720.0
+      /weapon/beam_lo_hz: 215.0
+      /weapon/beam_core_mix: 0.44
+      /weapon/sizzle_hz: 3150.0
+      /weapon/sizzle_end_hz: 890.0
+      /weapon/thump_hz: 70.0
+      /weapon/snap_hz: 2800.0
+      /weapon/cool_hz: 1090.0
+      /housing/f0_hz: 150.0
+  - wav: "CLPL New1.wav"
+    patch: "patches/haven/pulse_laser.aqua"
+    duration_s: 2.10
+    params:
+      /weapon/beam_dur_s: 1.80
+      /weapon/pulse_hz: 8.5
+      /weapon/duty: 0.52
+      /weapon/cool_at_s: 1.74
+      /weapon/roar_hz: 56.0
+      /weapon/sizzle_hz: 3600.0
+      /weapon/beam_hi_hz: 1380.0
+      /weapon/beam_lo_hz: 420.0
+      /weapon/thump_hz: 92.0
+      /weapon/cool_hz: 1220.0
+      /housing/f0_hz: 190.0
+  - wav: "CLPL New2.wav"
+    patch: "patches/haven/pulse_laser.aqua"
+    duration_s: 2.10
+    params:
+      /weapon/beam_dur_s: 1.78
+      /weapon/pulse_hz: 8.8
+      /weapon/duty: 0.54
+      /weapon/cool_at_s: 1.72
+      /weapon/roar_hz: 58.0
+      /weapon/grit: 0.82
+      /weapon/sizzle_hz: 3780.0
+      /weapon/beam_hi_hz: 1440.0
+      /weapon/beam_lo_hz: 445.0
+      /weapon/thump_hz: 96.0
+      /weapon/cool_hz: 1260.0
+      /housing/f0_hz: 196.0
+  - wav: "CLPL New3.wav"
+    patch: "patches/haven/pulse_laser.aqua"
+    duration_s: 2.00
+    params:
+      /weapon/beam_dur_s: 1.66
+      /weapon/pulse_hz: 9.1
+      /weapon/duty: 0.50
+      /weapon/cool_at_s: 1.60
+      /weapon/roar_hz: 60.0
+      /weapon/sizzle_hz: 3920.0
+      /weapon/beam_hi_hz: 1520.0
+      /weapon/beam_lo_hz: 470.0
+      /weapon/thump_hz: 98.0
+      /weapon/cool_hz: 1310.0
+      /housing/f0_hz: 204.0
+  - wav: "CML1.wav"
+    patch: "patches/haven/erml_laser.aqua"
+    duration_s: 1.30
+    params:
+      /weapon/beam_dur_s: 1.02
+      /weapon/cool_at_s: 0.96
+      /weapon/vent_at_s: 1.06
+      /weapon/roar_hz: 58.0
+      /weapon/grit: 0.74
+      /weapon/beam_hi_hz: 1020.0
+      /weapon/beam_lo_hz: 320.0
+      /weapon/beam_core_mix: 0.52
+      /weapon/sizzle_hz: 4100.0
+      /weapon/sizzle_end_hz: 1280.0
+      /weapon/snap_hz: 3650.0
+      /weapon/cool_hz: 1560.0
+      /housing/f0_hz: 222.0
+  - wav: "CML3.wav"
+    patch: "patches/haven/erml_laser.aqua"
+    duration_s: 1.30
+    params:
+      /weapon/beam_dur_s: 1.04
+      /weapon/cool_at_s: 0.98
+      /weapon/vent_at_s: 1.08
+      /weapon/roar_hz: 62.0
+      /weapon/grit: 0.78
+      /weapon/beam_hi_hz: 1100.0
+      /weapon/beam_lo_hz: 350.0
+      /weapon/beam_core_mix: 0.58
+      /weapon/sizzle_hz: 4350.0
+      /weapon/sizzle_end_hz: 1350.0
+      /weapon/snap_hz: 3820.0
+      /weapon/cool_hz: 1620.0
+      /housing/f0_hz: 230.0
+  - wav: "CMPL3 2.wav"
+    patch: "patches/haven/pulse_laser.aqua"
+    duration_s: 1.41
+    params:
+      /weapon/beam_dur_s: 1.12
+      /weapon/pulse_hz: 10.2
+      /weapon/duty: 0.52
+      /weapon/cool_at_s: 1.08
+      /weapon/roar_hz: 70.0
+      /weapon/sizzle_hz: 4150.0
+      /weapon/beam_hi_hz: 1580.0
+      /weapon/beam_lo_hz: 510.0
+      /weapon/thump_hz: 112.0
+      /weapon/cool_hz: 1480.0
+      /housing/f0_hz: 242.0
+  - wav: "CMPL3 3.wav"
+    patch: "patches/haven/pulse_laser.aqua"
+    duration_s: 1.52
+    params:
+      /weapon/beam_dur_s: 1.22
+      /weapon/pulse_hz: 9.8
+      /weapon/duty: 0.54
+      /weapon/cool_at_s: 1.18
+      /weapon/roar_hz: 66.0
+      /weapon/grit: 0.80
+      /weapon/sizzle_hz: 4000.0
+      /weapon/beam_hi_hz: 1500.0
+      /weapon/beam_lo_hz: 485.0
+      /weapon/thump_hz: 106.0
+      /weapon/cool_hz: 1410.0
+      /housing/f0_hz: 236.0
+  - wav: "CMPL3.wav"
+    patch: "patches/haven/pulse_laser.aqua"
+    duration_s: 1.41
+    params:
+      /weapon/beam_dur_s: 1.12
+      /weapon/pulse_hz: 10.0
+      /weapon/duty: 0.52
+      /weapon/cool_at_s: 1.08
+      /weapon/roar_hz: 68.0
+      /weapon/sizzle_hz: 3950.0
+      /weapon/beam_hi_hz: 1480.0
+      /weapon/beam_lo_hz: 470.0
+      /weapon/thump_hz: 108.0
+      /weapon/cool_hz: 1380.0
+      /housing/f0_hz: 235.0
+  - wav: "ER Small Laser.wav"
+    patch: "patches/haven/erml_laser.aqua"
+    duration_s: 1.15
+    params:
+      /weapon/beam_dur_s: 0.72
+      /weapon/cool_at_s: 0.68
+      /weapon/vent_at_s: 0.74
+      /weapon/roar_hz: 125.0
+      /weapon/roar_mix: 0.28
+      /weapon/beam_hi_hz: 1550.0
+      /weapon/beam_lo_hz: 580.0
+      /weapon/beam_core_mix: 1.05
+      /weapon/sizzle_hz: 5200.0
+      /weapon/sizzle_end_hz: 2100.0
+      /weapon/snap_hz: 4600.0
+      /weapon/thump_hz: 145.0
+      /weapon/cool_hz: 2350.0
+      /housing/f0_hz: 320.0
+  - wav: "ERML.wav"
+    patch: "patches/haven/erml_laser.aqua"
+    duration_s: 1.12
+    params:
+      /weapon/beam_dur_s: 0.88
+      /weapon/cool_at_s: 0.84
+      /weapon/vent_at_s: 0.94
+      /weapon/roar_hz: 52.0
+      /weapon/grit: 0.72
+      /weapon/sizzle_hz: 3800.0
+      /housing/f0_hz: 205.0
+  - wav: "IS Medium1.wav"
+    patch: "patches/haven/erml_laser.aqua"
+    duration_s: 1.43
+    params:
+      /weapon/beam_dur_s: 1.08
+      /weapon/cool_at_s: 1.02
+      /weapon/vent_at_s: 1.12
+      /weapon/roar_hz: 50.0
+      /weapon/grit: 0.70
+      /weapon/beam_hi_hz: 860.0
+      /weapon/beam_lo_hz: 265.0
+      /weapon/beam_core_mix: 0.42
+      /weapon/sizzle_hz: 3550.0
+      /weapon/sizzle_end_hz: 1020.0
+      /weapon/thump_hz: 90.0
+      /weapon/cool_hz: 1360.0
+      /housing/f0_hz: 195.0
+  - wav: "IS_Pulse_2019_4.wav"
+    patch: "patches/haven/pulse_laser.aqua"
+    duration_s: 1.63
+    params:
+      /weapon/beam_dur_s: 1.32
+      /weapon/pulse_hz: 7.5
+      /weapon/duty: 0.56
+      /weapon/cool_at_s: 1.26
+      /weapon/roar_hz: 52.0
+      /weapon/grit: 0.78
+      /weapon/sizzle_hz: 3450.0
+      /weapon/beam_hi_hz: 1240.0
+      /weapon/beam_lo_hz: 380.0
+      /weapon/thump_hz: 88.0
+      /weapon/cool_hz: 1180.0
+      /housing/f0_hz: 182.0
+  - wav: "Laser INT IS.wav"
+    patch: "patches/haven/laser_cockpit_int.aqua"
+    duration_s: 1.23
+    params:
+      /weapon/beam_dur_s: 0.96
+      /weapon/pulse_hz: 0.0
+      /weapon/cool_at_s: 0.92
+      /weapon/roar_hz: 46.0
+      /weapon/thump_hz: 78.0
+      /weapon/bulkhead_hz: 490.0
+      /housing/f0_hz: 128.0
+  - wav: "Laser INT.wav"
+    patch: "patches/haven/laser_cockpit_int.aqua"
+    duration_s: 1.32
+    params:
+      /weapon/beam_dur_s: 1.02
+      /weapon/pulse_hz: 0.0
+      /weapon/cool_at_s: 0.98
+      /weapon/roar_hz: 48.0
+      /weapon/thump_hz: 82.0
+      /weapon/bulkhead_hz: 520.0
+      /housing/f0_hz: 135.0
+  - wav: "laser_internal1.wav"
+    patch: "patches/haven/laser_cockpit_int.aqua"
+    duration_s: 0.72
+    params:
+      /weapon/beam_dur_s: 0.48
+      /weapon/pulse_hz: 0.0
+      /weapon/cool_at_s: 0.44
+      /weapon/roar_hz: 58.0
+      /weapon/thump_hz: 96.0
+      /weapon/bulkhead_hz: 620.0
+      /housing/f0_hz: 168.0
+  - wav: "laser1_8.wav"
+    patch: "patches/haven/erml_laser.aqua"
+    duration_s: 0.56
+    params:
+      /weapon/beam_dur_s: 0.34
+      /weapon/cool_at_s: 0.31
+      /weapon/vent_at_s: 0.36
+      /weapon/roar_hz: 110.0
+      /weapon/roar_mix: 0.30
+      /weapon/beam_hi_hz: 1420.0
+      /weapon/beam_lo_hz: 520.0
+      /weapon/beam_core_mix: 0.92
+      /weapon/sizzle_hz: 4600.0
+      /weapon/sizzle_end_hz: 1850.0
+      /weapon/snap_hz: 4100.0
+      /weapon/thump_hz: 132.0
+      /weapon/cool_hz: 2050.0
+      /weapon/cool_dur_s: 0.14
+      /housing/f0_hz: 295.0
+  - wav: "laserams.wav"
+    patch: "patches/haven/laser_ams.aqua"
+    duration_s: 0.88
+    params:
+      /weapon/beam_dur_s: 0.72
+      /weapon/pulse_hz: 22.0
+      /weapon/duty: 0.45
+      /weapon/chirp_hz: 3400.0
+      /weapon/sizzle_hz: 5200.0
+      /weapon/cool_at_s: 0.70
+      /housing/f0_hz: 420.0
+  - wav: "MW4 - WEAPON Laser Small.wav"
+    patch: "patches/haven/erml_laser.aqua"
+    duration_s: 1.01
+    params:
+      /weapon/beam_dur_s: 0.68
+      /weapon/cool_at_s: 0.64
+      /weapon/vent_at_s: 0.70
+      /weapon/roar_hz: 96.0
+      /weapon/roar_mix: 0.34
+      /weapon/beam_hi_hz: 1320.0
+      /weapon/beam_lo_hz: 440.0
+      /weapon/beam_core_mix: 0.95
+      /weapon/sizzle_hz: 4400.0
+      /weapon/sizzle_end_hz: 1700.0
+      /weapon/snap_hz: 3900.0
+      /weapon/thump_hz: 124.0
+      /weapon/cool_hz: 1920.0
+      /housing/f0_hz: 280.0
+  - wav: "New_IS LL.wav"
+    patch: "patches/haven/erml_laser.aqua"
+    duration_s: 2.23
+    params:
+      /weapon/beam_dur_s: 1.78
+      /weapon/cool_at_s: 1.70
+      /weapon/vent_at_s: 1.84
+      /weapon/roar_hz: 38.0
+      /weapon/grit: 0.74
+      /weapon/beam_hi_hz: 700.0
+      /weapon/beam_lo_hz: 210.0
+      /weapon/beam_core_mix: 0.45
+      /weapon/sizzle_hz: 3050.0
+      /weapon/sizzle_end_hz: 860.0
+      /weapon/thump_hz: 68.0
+      /weapon/snap_hz: 2700.0
+      /weapon/cool_hz: 1020.0
+      /weapon/cool_dur_s: 0.30
+      /housing/f0_hz: 146.0
+  - wav: "NewISMPL.wav"
+    patch: "patches/haven/pulse_laser.aqua"
+    duration_s: 1.36
+    params:
+      /weapon/beam_dur_s: 1.06
+      /weapon/pulse_hz: 9.0
+      /weapon/duty: 0.54
+      /weapon/cool_at_s: 1.02
+      /weapon/roar_hz: 62.0
+      /weapon/sizzle_hz: 3750.0
+      /weapon/beam_hi_hz: 1360.0
+      /weapon/beam_lo_hz: 430.0
+      /weapon/thump_hz: 100.0
+      /weapon/cool_hz: 1300.0
+      /housing/f0_hz: 218.0
+  - wav: "Pulse Clan INT.wav"
+    patch: "patches/haven/laser_cockpit_int.aqua"
+    duration_s: 1.32
+    params:
+      /weapon/beam_dur_s: 1.08
+      /weapon/pulse_hz: 9.0
+      /weapon/duty: 0.52
+      /weapon/cool_at_s: 1.04
+      /weapon/roar_hz: 50.0
+      /weapon/thump_hz: 84.0
+      /weapon/bulkhead_hz: 480.0
+      /housing/f0_hz: 138.0
+  - wav: "Pulse Clan medium INT.wav"
+    patch: "patches/haven/laser_cockpit_int.aqua"
+    duration_s: 1.08
+    params:
+      /weapon/beam_dur_s: 0.84
+      /weapon/pulse_hz: 10.2
+      /weapon/duty: 0.50
+      /weapon/cool_at_s: 0.80
+      /weapon/roar_hz: 58.0
+      /weapon/thump_hz: 94.0
+      /weapon/bulkhead_hz: 540.0
+      /housing/f0_hz: 158.0
+  - wav: "Pulse IS INT large.wav"
+    patch: "patches/haven/laser_cockpit_int.aqua"
+    duration_s: 0.88
+    params:
+      /weapon/beam_dur_s: 0.66
+      /weapon/pulse_hz: 7.4
+      /weapon/duty: 0.56
+      /weapon/cool_at_s: 0.62
+      /weapon/roar_hz: 42.0
+      /weapon/thump_hz: 72.0
+      /weapon/bulkhead_hz: 420.0
+      /housing/f0_hz: 118.0
+  - wav: "Smalllaser_update.wav"
+    patch: "patches/haven/erml_laser.aqua"
+    duration_s: 0.48
+    params:
+      /weapon/beam_dur_s: 0.24
+      /weapon/cool_at_s: 0.22
+      /weapon/vent_at_s: 0.26
+      /weapon/roar_hz: 132.0
+      /weapon/roar_mix: 0.22
+      /weapon/beam_hi_hz: 1950.0
+      /weapon/beam_lo_hz: 720.0
+      /weapon/beam_core_mix: 1.15
+      /weapon/sizzle_hz: 5500.0
+      /weapon/sizzle_end_hz: 2400.0
+      /weapon/snap_hz: 4800.0
+      /weapon/thump_hz: 155.0
+      /weapon/cool_hz: 2550.0
+      /weapon/cool_dur_s: 0.11
+      /housing/f0_hz: 345.0

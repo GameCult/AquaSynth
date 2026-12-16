@@ -305,7 +305,7 @@ internal static class PatchScriptStatements
             return true;
         }
 
-        if (statement[0] is ':' or ',' or '+' or '-' or '*' or '/' or '%' or '^' or '&' or '|')
+        if (statement[0] is ':' or ',' or '+' or '-' or '*' or '/' or '%' or '^' or '&' or '|' or '~' or '@')
         {
             return true;
         }
@@ -326,7 +326,7 @@ internal static class PatchScriptStatements
             return true;
         }
 
-        return trimmed[^1] is ':' or ',' or '+' or '-' or '*' or '/' or '%' or '^' or '&' or '|' or '=';
+        return trimmed[^1] is ':' or ',' or '+' or '-' or '*' or '/' or '%' or '^' or '&' or '|' or '=' or '~' or '@';
     }
 
     private static string LeadingCommand(string text)

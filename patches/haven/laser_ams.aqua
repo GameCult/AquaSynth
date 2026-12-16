@@ -1,0 +1,54 @@
+# Haven-style Laser AMS — rapid high-pitch point-defense tracking & sizzling micro-pulse bursts
+patch channels=2 duration=0.88
+
+lib sq = "stage_seq.lib"
+lib tr = "transient.lib"
+lib sb = "sub_punch.lib"
+lib pg = "plasma_grit.lib"
+lib fx = "space.lib"
+
+trigger trig path=/trigger
+
+param /weapon/beam_dur_s default=0.72 min=0.20 max=2.0 step=0.01 rate=instant
+param /weapon/pulse_hz default=22.0 min=10.0 max=42.0 step=0.5 rate=instant
+param /weapon/duty default=0.45 min=0.20 max=0.80 step=0.01 rate=instant
+param /weapon/chirp_hz default=3400.0 min=1600.0 max=6800.0 step=20.0 rate=instant
+param /weapon/sizzle_hz default=5200.0 min=2200.0 max=8000.0 step=20.0 rate=instant
+param /weapon/cool_at_s default=0.70 min=0.18 max=2.0 step=0.01 rate=instant
+param /housing/f0_hz default=420.0 min=180.0 max=900.0 step=2.0 rate=instant
+param /mix/chamber_wet default=0.20 min=0.0 max=1.0 step=0.01 rate=instant
+param /mix/stereo_width default=0.74 min=0.0 max=1.5 step=0.01 rate=instant
+
+stage cool at=@/weapon/cool_at_s
+
+sig p_gate = sq.pulse_gate(@/weapon/pulse_hz, @/weapon/duty, 0.0, @/weapon/beam_dur_s, trig)
+sig p_trig = sq.pulse_trig(@/weapon/pulse_hz, @/weapon/duty, 0.0, @/weapon/beam_dur_s, trig)
+sig p_env = sq.asr_exp(0.002, 0.014, p_gate)
+sig sweep = 0.82 + 0.36 * sq.exp_decay(0.28, trig)
+
+# Rapid high-frequency point-defense laser chirps + spark bursts
+sig chirp_l = tr.em_snap(@/weapon/chirp_hz * sweep, @/weapon/chirp_hz * 0.24, 6.0, 141, p_trig) * 0.78
+    + tr.arc_crackle(0.75, @/weapon/sizzle_hz * 0.65, 0.028, 241, p_trig) * 0.64
+sig chirp_r = tr.em_snap(@/weapon/chirp_hz * 0.965 * sweep, @/weapon/chirp_hz * 0.23, 6.0, 142, p_trig) * 0.78
+    + tr.arc_crackle(0.75, @/weapon/sizzle_hz * 0.68, 0.028, 242, p_trig) * 0.64
+
+# Tight bright point-defense laser chirp core + ionized micro-beam sizzle
+sig tone_l = pg.laser_beam_core(@/weapon/chirp_hz * 0.78 * sweep, @/weapon/chirp_hz * 0.36, 0.045, 0.72, 443, p_trig, p_gate) * p_env * 0.85
+sig tone_r = pg.laser_beam_core(@/weapon/chirp_hz * 0.75 * sweep, @/weapon/chirp_hz * 0.35, 0.045, 0.72, 444, p_trig, p_gate) * p_env * 0.85
+sig siz_l = pg.plasma_sizzle(@/weapon/sizzle_hz, @/weapon/sizzle_hz * 0.48, 0.09, 545, p_trig, p_gate) * p_env * 1.05
+sig siz_r = pg.plasma_sizzle(@/weapon/sizzle_hz + 240.0, @/weapon/sizzle_hz * 0.45, 0.09, 646, p_trig, p_gate) * p_env * 1.05
+
+# Turret cutoff servo click & brief high turbine wind-down
+sig tail_l = pg.cooldown_whine(2400.0, 420.0, 0.14, 747, cool_trig) * 0.52
+    + tr.pneumatic_click(3100.0, 3600.0, 22.0, 848, cool_trig) * 0.24
+sig tail_r = pg.cooldown_whine(2350.0, 405.0, 0.14, 947, cool_trig) * 0.52
+    + tr.pneumatic_click(3020.0, 3520.0, 22.0, 958, cool_trig) * 0.24
+
+housing housing_l in=chirp_l f0=@/housing/f0_hz decay_ms=48.0 brightness=0.82 alloy=titanium gain=0.22
+housing housing_r in=chirp_r f0=(@/housing/f0_hz + 14.0) decay_ms=50.0 brightness=0.82 alloy=titanium gain=0.22
+
+output = (chirp_l * 0.65 + tone_l + siz_l + housing_l + tail_l,
+          chirp_r * 0.65 + tone_r + siz_r + housing_r + tail_r)
+    : fx.chassis_chamber(6.5, 3200.0, @/mix/chamber_wet)
+    : fx.stereo_width(@/mix/stereo_width)
+    : par(i, 2, sb.safe_limit(1.16, 0.90))
