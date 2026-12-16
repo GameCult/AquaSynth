@@ -207,6 +207,16 @@ entries:
     name: "erml_laser"
     source: "Haven mechanical SFX reference port"
     notes: "Parameterized stereo continuous beam laser (Small/Medium/Large/ER/Clan) with stage triggers, laser waveguide core, housing modal resonators, plasma roar/sizzle, and cooldown whine."
+  - path: patches/haven/flamer_jet.aqua
+    family: haven
+    name: "flamer_jet"
+    source: "Haven mechanical SFX reference port"
+    notes: "Stereo pressurized flamer jet & shutoff cue with piezo spark, fluttering turbulent combustion roar, nozzle hiss, and fuel-valve cutoff clack."
+  - path: patches/haven/gauss_charge.aqua
+    family: haven
+    name: "gauss_charge"
+    source: "Haven mechanical SFX reference port"
+    notes: "Parameterized stereo Gauss capacitor charge, magnetic hold, discharge, and heavy cooldown driven by a continuous coil energy state with HV arc crackle, vent hiss, and solenoid latch."
   - path: patches/haven/heavy_beam_laser.aqua
     family: haven
     name: "heavy_beam_laser"
@@ -232,8 +242,23 @@ entries:
     name: "laser_cockpit_int"
     source: "Haven mechanical SFX reference port"
     notes: "Stereo muffled cockpit interior laser & interior pulse with bulkhead low-pass, hull modal resonance, and capacitor thump."
+  - path: patches/haven/ppc_cannon.aqua
+    family: haven
+    name: "ppc_cannon"
+    source: "Haven mechanical SFX reference port"
+    notes: "Parameterized stereo Particle Projector Cannon (Light/IS/Clan/Heavy/Snub/Cockpit) with capacitor crack, supersonic plasma whip, chest-punching sub boom, gunsteel housing, and canyon tail."
+  - path: patches/haven/ppc_charge.aqua
+    family: haven
+    name: "ppc_charge"
+    source: "Haven mechanical SFX reference port"
+    notes: "Stereo PPC capacitor charge & recharge cycle with rising transformer surge, pulsing corona crackle, and relay lock clicks."
   - path: patches/haven/pulse_laser.aqua
     family: haven
     name: "pulse_laser"
     source: "Haven mechanical SFX reference port"
     notes: "Stereo Pulse Laser with rhythmic gated chop train, per-pulse swept waveguide core, sustain bed, and titanium housing."
+  - path: patches/haven/rail_gauss.aqua
+    family: haven
+    name: "rail_gauss"
+    source: "Haven mechanical SFX reference port"
+    notes: "Parameterized stereo Gauss / Magnetic Railgun (Light/Standard/Sweetener) with coil pre-chirp, supersonic rail crack, chest-punching cannon blast, titanium rail clank, and canyon tail."

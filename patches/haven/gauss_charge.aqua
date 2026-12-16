@@ -1,0 +1,78 @@
+# Haven-style Gauss Capacitor Charge, Magnetic Hold, Discharge & Cooldown — continuous coil energy state
+patch channels=2 duration=1.28
+
+lib sq="stage_seq.lib"
+lib tr="transient.lib"
+lib sb="sub_punch.lib"
+lib mm="metal_modal.lib"
+lib pg="plasma_grit.lib"
+lib fx="space.lib"
+
+trigger trig path=/trigger
+
+param /weapon/rise_s default=1.05 min=0.01 max=2.50 step=0.01 rate=instant
+param /weapon/hold_s default=0.12 min=0.01 max=4.50 step=0.01 rate=instant
+param /weapon/fall_s default=0.06 min=0.01 max=4.00 step=0.01 rate=instant
+param /weapon/f_lo_hz default=85.0 min=40.0 max=320.0 step=1.0 rate=instant
+param /weapon/f_hi_hz default=680.0 min=140.0 max=2200.0 step=5.0 rate=instant
+param /weapon/pulse_hz default=10.5 min=0.5 max=30.0 step=0.1 rate=instant
+param /weapon/pulse_depth default=0.22 min=0.0 max=0.90 step=0.01 rate=instant
+param /weapon/grit default=0.70 min=0.0 max=1.0 step=0.01 rate=instant
+param /weapon/arc_mix default=0.80 min=0.0 max=1.8 step=0.01 rate=instant
+param /weapon/vent_mix default=0.35 min=0.0 max=1.8 step=0.01 rate=instant
+param /weapon/whine_mix default=0.38 min=0.0 max=1.5 step=0.01 rate=instant
+param /weapon/latch_at_s default=1.10 min=0.005 max=4.50 step=0.005 rate=instant
+param /weapon/latch_mix default=0.65 min=0.0 max=1.8 step=0.01 rate=instant
+param /housing/f0_hz default=190.0 min=75.0 max=420.0 step=1.0 rate=instant
+param /mix/chamber_wet default=0.30 min=0.0 max=1.0 step=0.01 rate=instant
+param /mix/stereo_width default=0.74 min=0.0 max=1.5 step=0.01 rate=instant
+
+stage latch at=@/weapon/latch_at_s
+
+sig total_s = @/weapon/rise_s + @/weapon/hold_s + @/weapon/fall_s
+sig t = sq.elapsed_s(trig)
+sig gate = sq.gate_s(0.0, total_s, trig)
+sig env = sq.asr_exp(0.015, 0.085, gate)
+
+sig r_norm = min(1.0, max(0.0, t / max(0.005, @/weapon/rise_s)))
+sig f_norm = min(1.0, max(0.0, (t - (@/weapon/rise_s + @/weapon/hold_s)) / max(0.005, @/weapon/fall_s)))
+sig fall_taper = select2(t > (@/weapon/rise_s + @/weapon/hold_s), 1.0, pow(1.0 - f_norm, 1.35))
+sig energy = select2(t < @/weapon/rise_s,
+    select2(t < (@/weapon/rise_s + @/weapon/hold_s), pow(1.0 - f_norm, 1.85), 1.0),
+    pow(r_norm, 1.55))
+
+sig throb = 1.0 - @/weapon/pulse_depth * (0.5 - 0.5 * os.osc(@/weapon/pulse_hz * (0.85 + 0.30 * energy)))
+sig freq_l = @/weapon/f_lo_hz + (@/weapon/f_hi_hz - @/weapon/f_lo_hz) * energy
+sig freq_r = freq_l * 1.014
+
+sig phase_l = (+(freq_l / ma.SR) : *(1.0 - trig) : ma.frac) ~ _
+sig phase_r = (+(freq_r / ma.SR) : *(1.0 - trig) : ma.frac) ~ _
+
+# Deep magnetic transformer rumble + restrained coil harmonic whine (non-siren)
+sig mag_hum = (os.osc(max(36.0, freq_l * 0.35)) + 0.65 * os.osc(max(24.0, freq_l * 0.175))) : sb.asym_sat(1.65 + 0.9 * @/weapon/grit, 0.25) : *(0.58)
+sig whine_l = sin(2.0 * ma.PI * phase_l + sin(2.0 * ma.PI * ma.frac(phase_l * 2.01)) * (0.30 + 0.75 * @/weapon/grit)) * @/weapon/whine_mix
+sig whine_r = sin(2.0 * ma.PI * phase_r + sin(2.0 * ma.PI * ma.frac(phase_r * 2.01)) * (0.30 + 0.75 * @/weapon/grit)) * @/weapon/whine_mix
+
+sig n1 = tr.noise_s(211)
+sig n2 = tr.noise_s(212)
+sig sparks_l = ((abs(n1) > 0.76) * 2.5 + 0.32) * n1
+sig sparks_r = ((abs(n2) > 0.76) * 2.5 + 0.32) * n2
+sig arc_l = (sparks_l : fi.svf.bp(min(0.42 * ma.SR, freq_l * 2.6 + 520.0), 1.45)) * (0.35 + 0.85 * energy) * @/weapon/arc_mix
+sig arc_r = (sparks_r : fi.svf.bp(min(0.42 * ma.SR, freq_r * 2.6 + 560.0), 1.45)) * (0.35 + 0.85 * energy) * @/weapon/arc_mix
+
+sig vent_l = (tr.noise_s(311) : fi.svf.bp(1850.0, 0.90)) * (0.28 + 0.75 * (1.0 - r_norm + f_norm)) * @/weapon/vent_mix
+sig vent_r = (tr.noise_s(312) : fi.svf.bp(1980.0, 0.90)) * (0.28 + 0.75 * (1.0 - r_norm + f_norm)) * @/weapon/vent_mix
+
+sig latch_l = (tr.pneumatic_click(2450.0, 1750.0, 34.0, 411, latch_trig) * 0.95
+    + sb.mech_thump(95.0, 0.075, 511, latch_trig) * 0.85) * @/weapon/latch_mix
+sig latch_r = (tr.pneumatic_click(2380.0, 1690.0, 34.0, 412, latch_trig) * 0.95
+    + sb.mech_thump(95.0, 0.075, 511, latch_trig) * 0.85) * @/weapon/latch_mix
+
+housing hull_l in=(latch_l + mag_hum * 0.25) f0=@/housing/f0_hz decay_ms=105.0 brightness=0.66 alloy=titanium gain=0.30
+housing hull_r in=(latch_r + mag_hum * 0.25) f0=(@/housing/f0_hz + 8.0) decay_ms=108.0 brightness=0.66 alloy=titanium gain=0.30
+
+output = ((mag_hum + whine_l + arc_l * 0.78 + vent_l * 0.75) * throb * env * (0.35 + 0.65 * fall_taper) + latch_l * 0.88 + hull_l,
+          (mag_hum + whine_r + arc_r * 0.78 + vent_r * 0.75) * throb * env * (0.35 + 0.65 * fall_taper) + latch_r * 0.88 + hull_r)
+    : fx.chassis_chamber(10.5, 2100.0, @/mix/chamber_wet)
+    : fx.stereo_width(@/mix/stereo_width)
+    : par(i, 2, sb.safe_limit(1.22, 0.91))

@@ -1,6 +1,6 @@
 // plasma_grit.lib — Turbulent low-mid reactor roar, waveguide FM buzz, sizzle, cool-down whine.
 declare name "Haven Plasma Grit";
-declare version "0.3.0";
+declare version "0.4.0";
 
 ma = library("maths.lib");
 os = library("oscillators.lib");
@@ -67,4 +67,39 @@ with {
     carrier = sin(2.0 * ma.PI * phase + fm) + 0.38 * sin(2.0 * ma.PI * ma.frac(phase * 3.01));
     hiss = (tr.noise_s(seed + 241) : fi.svf.bp(min(0.42 * ma.SR, freq * 2.4), 1.7)) * (0.35 + 0.55 * grit);
     sig = (sb.asym_sat(1.4 + 1.1 * grit, 0.22, carrier * 0.75 + hiss) : fi.svf.hp(max(45.0, f_end * 0.35), 0.7)) * env;
+};
+
+// Electromagnetic plasma whip-crack: ultra-fast supersonic lightning snap + turbulent ionization tear.
+plasma_whip(f_hi, f_lo, dur_s, grit, seed, trig) = sig
+with {
+    tau = max(0.006, dur_s * 0.085);
+    p_env = sq.exp_decay(tau, trig);
+    a_env = sq.ar_pow(0.0006, max(0.03, dur_s), 1.85, trig);
+    jit = tr.noise_s(seed) : fi.lowpass(2, 140.0);
+    freq = min(0.42 * ma.SR, max(38.0, f_lo + (f_hi - f_lo) * p_env + f_lo * 0.35 * jit));
+    phase = (+(freq / ma.SR) : *(1.0 - trig) : ma.frac) ~ _;
+    fm = sin(2.0 * ma.PI * ma.frac(phase * 2.07)) * (0.8 + 1.8 * grit) + jit * (1.2 + 1.5 * grit);
+    core = sin(2.0 * ma.PI * phase + fm) * 0.38;
+    n_arc = tr.noise_s(seed + 173);
+    sparks = ((abs(n_arc) > 0.70) * 2.6 + 0.35) * n_arc;
+    streak = (sparks : fi.svf.bp(min(0.42 * ma.SR, max(160.0, freq * 1.9 + 280.0)), 1.6)) * (0.9 + 1.8 * p_env);
+    crack_hi = (tr.noise_s(seed + 293) : fi.svf.hp(min(0.42 * ma.SR, f_hi * 0.48), 0.85)) * sq.exp_decay(max(0.005, dur_s * 0.10), trig) * 1.35;
+    sig = (sb.asym_sat(1.75 + 1.25 * grit, 0.28, core + streak * 1.35 + crack_hi) : fi.svf.hp(max(45.0, f_lo * 0.50), 0.7)) * a_env;
+};
+
+// Turbulent pressurized combustion flame jet (unpitched fluttering roar + nozzle hiss/pops).
+combustion_jet(body_hz, hiss_hz, turb_hz, grit, seed, trig, gate) = sig
+with {
+    env = sq.asr_exp(0.014, 0.085, gate);
+    n_body = tr.noise_s(seed);
+    n_hiss = tr.noise_s(seed + 313);
+    flut_fast = tr.noise_s(seed + 617) : fi.lowpass(2, max(6.0, turb_hz));
+    flut_slow = tr.noise_s(seed + 823) : fi.lowpass(2, max(3.0, turb_hz * 0.42));
+    chug = 0.72 + 0.52 * flut_fast + 0.38 * flut_slow;
+    roar_bp = (n_body : fi.svf.bp(min(0.40 * ma.SR, body_hz * (1.0 + 0.28 * flut_slow)), 0.80)) * 2.6;
+    roar_lp = (n_body : fi.lowpass(2, min(0.38 * ma.SR, body_hz * 1.05))) * 2.2;
+    body = ((roar_bp + roar_lp) * max(0.05, chug)) : sb.asym_sat(1.85 + 1.20 * grit, 0.28);
+    pops = ((abs(n_hiss) > 0.78) * 2.1 + 0.30) * n_hiss;
+    hiss = (pops : fi.svf.bp(min(0.42 * ma.SR, hiss_hz * (1.0 + 0.16 * flut_fast)), 1.05)) * (0.70 + 0.45 * flut_fast);
+    sig = (body * 1.12 + hiss * (0.52 + 0.42 * grit)) : fi.dcblockerat(18) : *(env);
 };

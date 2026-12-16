@@ -251,12 +251,17 @@ public sealed class HavenMechanicalKitTests
 
     [Theory]
     [InlineData("patches/haven/erml_laser.aqua", 1.12f)]
+    [InlineData("patches/haven/flamer_jet.aqua", 2.07f)]
+    [InlineData("patches/haven/gauss_charge.aqua", 1.28f)]
     [InlineData("patches/haven/heavy_beam_laser.aqua", 1.80f)]
     [InlineData("patches/haven/heavy_gauss.aqua", 4.80f)]
     [InlineData("patches/haven/heavy_reload.aqua", 1.25f)]
     [InlineData("patches/haven/laser_ams.aqua", 0.88f)]
     [InlineData("patches/haven/laser_cockpit_int.aqua", 1.28f)]
+    [InlineData("patches/haven/ppc_cannon.aqua", 3.28f)]
+    [InlineData("patches/haven/ppc_charge.aqua", 2.27f)]
     [InlineData("patches/haven/pulse_laser.aqua", 1.50f)]
+    [InlineData("patches/haven/rail_gauss.aqua", 2.95f)]
     public void HavenMechanicalPatchesCompileAndRenderCleanStereoAudio(string relativePath, float expectedDuration)
     {
         var root = RepositoryRoot();
@@ -333,13 +338,61 @@ public sealed class HavenMechanicalKitTests
     [Fact]
     public void HavenEnergyLasersManifestCoversAll32CuesWithValidPatchesAndParameters()
     {
+        VerifyHavenManifestAndSpotRender(
+            "haven_energy_lasers.yaml",
+            32,
+            [
+                "ER Small Laser.wav",
+                "C_Heavy Small Laser.wav",
+                "CLPL New1.wav",
+                "Pulse Clan INT.wav",
+                "Smalllaser_update.wav"
+            ]);
+    }
+
+    [Fact]
+    public void HavenPpcFlamerManifestCoversAll13CuesWithValidPatchesAndParameters()
+    {
+        VerifyHavenManifestAndSpotRender(
+            "haven_ppc_flamer.yaml",
+            13,
+            [
+                "CPPC_DEC2018_2.wav",
+                "Snub_PPC2.wav",
+                "ppc_internal4.wav",
+                "PPC New CHarge.wav",
+                "Flamer.wav",
+                "FlamerStop.wav"
+            ]);
+    }
+
+    [Fact]
+    public void HavenGaussRailManifestCoversAll19CuesWithValidPatchesAndParameters()
+    {
+        VerifyHavenManifestAndSpotRender(
+            "haven_gauss_rail.yaml",
+            19,
+            [
+                "Gauss1.wav",
+                "LightGauss.wav",
+                "Gauss Sweet 1.wav",
+                "Guass Charge_2019.wav",
+                "Guass Hold_2019.wav",
+                "Guass Discharge_2019.wav",
+                "Gauss_HeavyCooldown.wav",
+                "Guass_Heavy_Fire2_TP.wav"
+            ]);
+    }
+
+    private static void VerifyHavenManifestAndSpotRender(string manifestFileName, int expectedCount, string[] spotCues)
+    {
         var root = RepositoryRoot();
-        var manifestPath = Path.Combine(root, "patches", "haven", "haven_energy_lasers.yaml");
+        var manifestPath = Path.Combine(root, "patches", "haven", manifestFileName);
         Assert.True(File.Exists(manifestPath), $"Missing manifest: {manifestPath}");
 
         var entries = ParseHavenManifest(manifestPath);
-        Assert.Equal(32, entries.Count);
-        Assert.Equal(32, entries.Select(e => e.Wav).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Equal(expectedCount, entries.Count);
+        Assert.Equal(expectedCount, entries.Select(e => e.Wav).Distinct(StringComparer.OrdinalIgnoreCase).Count());
 
         var parsedPatches = new Dictionary<string, SynthPatch>(StringComparer.OrdinalIgnoreCase);
         foreach (var entry in entries)
@@ -367,17 +420,8 @@ public sealed class HavenMechanicalKitTests
         var libDir = Path.Combine(root, "lib");
         using var compiler = new AquaSynthPatchCompiler(new AquaSynthNativeOptions(
             SampleRate: 48000,
-            MaxRenderSeconds: 4.0f,
+            MaxRenderSeconds: 7.0f,
             LibrarySearchPaths: [libDir]));
-
-        string[] spotCues =
-        [
-            "ER Small Laser.wav",
-            "C_Heavy Small Laser.wav",
-            "CLPL New1.wav",
-            "Pulse Clan INT.wav",
-            "Smalllaser_update.wav"
-        ];
 
         foreach (var cue in spotCues)
         {

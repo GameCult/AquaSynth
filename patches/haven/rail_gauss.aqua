@@ -1,0 +1,61 @@
+# Haven-style Magnetic Rail / Gauss Rifle — LightGauss, Standard Gauss, and Sweetener stereo modular .aqua port
+patch channels=2 duration=2.95
+
+lib sq="stage_seq.lib"
+lib tr="transient.lib"
+lib sb="sub_punch.lib"
+lib mm="metal_modal.lib"
+lib pg="plasma_grit.lib"
+lib fx="space.lib"
+
+trigger trig path=/trigger
+
+param /weapon/charge_s default=0.065 min=0.005 max=0.25 step=0.005 rate=instant
+param /weapon/charge_f0_hz default=260.0 min=80.0 max=1200.0 step=5.0 rate=instant
+param /weapon/charge_f1_hz default=1950.0 min=400.0 max=4500.0 step=10.0 rate=instant
+param /weapon/charge_mix default=0.58 min=0.0 max=1.5 step=0.01 rate=instant
+param /weapon/blast_hz default=155.0 min=70.0 max=320.0 step=1.0 rate=instant
+param /weapon/blast_dur_s default=0.22 min=0.06 max=0.55 step=0.01 rate=instant
+param /weapon/roar_hz default=185.0 min=75.0 max=480.0 step=1.0 rate=instant
+param /weapon/snap_hz default=5400.0 min=1800.0 max=8000.0 step=10.0 rate=instant
+param /weapon/whip_hz default=2500.0 min=700.0 max=6000.0 step=10.0 rate=instant
+param /weapon/arc_mix default=0.85 min=0.0 max=1.6 step=0.01 rate=instant
+param /housing/rail_f0_hz default=205.0 min=90.0 max=480.0 step=1.0 rate=instant
+param /housing/decay_ms default=140.0 min=30.0 max=320.0 step=1.0 rate=instant
+param /mix/chamber_wet default=0.22 min=0.0 max=1.0 step=0.01 rate=instant
+param /mix/canyon_wet default=0.62 min=0.0 max=1.0 step=0.01 rate=instant
+param /mix/canyon_tail_s default=2.35 min=0.20 max=5.0 step=0.05 rate=instant
+param /mix/stereo_width default=0.82 min=0.0 max=1.5 step=0.01 rate=instant
+
+stage fire at=@/weapon/charge_s
+stage coil at=(@/weapon/charge_s + 0.085)
+
+# Brief rising magnetic coil chirp + firing sear click
+sig pre_c = tr.coil_charge(@/weapon/charge_f0_hz, @/weapon/charge_f1_hz, @/weapon/charge_s, 111, trig) * @/weapon/charge_mix
+    + tr.pneumatic_click(2700.0, 1650.0, 18.0, 211, trig) * 0.34
+sig pre_l = pre_c + tr.arc_crackle(0.45, 2300.0, 0.06, 221, trig) * 0.26 * @/weapon/charge_mix
+sig pre_r = pre_c + tr.arc_crackle(0.45, 2450.0, 0.06, 222, trig) * 0.26 * @/weapon/charge_mix
+
+# Supersonic projectile crack + chest-punching electromagnetic detonation
+sig blast_c = sb.cannon_blast(@/weapon/blast_hz, 46.0, @/weapon/blast_dur_s, @/weapon/roar_hz, 301, fire_trig) * 1.05
+
+sig crack_l = (tr.em_snap(@/weapon/snap_hz, 360.0, 14.0, 401, fire_trig) * 0.92
+    + tr.arc_crackle(0.78, 2600.0, 0.14, 501, fire_trig) * 0.72
+    + pg.plasma_whip(@/weapon/whip_hz, 165.0, 0.14, 0.72, 601, fire_trig) * 0.42) * @/weapon/arc_mix
+sig crack_r = (tr.em_snap(@/weapon/snap_hz * 0.97, 375.0, 14.0, 402, fire_trig) * 0.92
+    + tr.arc_crackle(0.78, 2480.0, 0.14, 502, fire_trig) * 0.72
+    + pg.plasma_whip(@/weapon/whip_hz * 0.96, 172.0, 0.145, 0.72, 602, fire_trig) * 0.42) * @/weapon/arc_mix
+
+# Titanium rail recoil ring + brief discharge whine
+strike clank_l kind=clank trig=fire_trig f0=@/housing/rail_f0_hz decay_ms=@/housing/decay_ms grit=0.72 seed=701 gain=0.52
+strike clank_r kind=clank trig=fire_trig f0=(@/housing/rail_f0_hz + 9.0) decay_ms=(@/housing/decay_ms + 5.0) grit=0.72 seed=702 gain=0.52
+
+sig rail_l = clank_l + pg.cooldown_whine(620.0, 115.0, 0.20, 801, coil_trig) * 0.20
+sig rail_r = clank_r + pg.cooldown_whine(595.0, 110.0, 0.20, 802, coil_trig) * 0.20
+
+output = (pre_l + crack_l * 0.85 + blast_c + rail_l,
+          pre_r + crack_r * 0.85 + blast_c + rail_r)
+    : fx.chassis_chamber(8.5, 2350.0, @/mix/chamber_wet)
+    : fx.canyon_tail(14.0, @/mix/canyon_tail_s, 450.0, 260.0, @/mix/canyon_wet)
+    : fx.stereo_width(@/mix/stereo_width)
+    : par(i, 2, sb.safe_limit(1.22, 0.92))

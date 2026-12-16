@@ -9,7 +9,7 @@ aa = library("aanl.lib");
 sq = library("stage_seq.lib");
 
 // Asymmetric soft saturation with post-saturation DC blocker (generates warm 2nd + odd harmonics, 0 DC).
-asym_sat(drive, asym, x) = aa.tanh1((x + asym * x * x) * drive) : fi.dcblockerat(18);
+asym_sat(drive, asym, x) = min(20.0, max(-20.0, (x + asym * x * x) * drive)) : aa.tanh1 : fi.dcblockerat(18);
 
 // Output-stage soft limiter guaranteeing zero DC and peak strictly <= ceiling.
 safe_limit(drive, ceiling, x) = x : fi.dcblockerat(18) : *(drive) : ma.tanh : *(ceiling);
