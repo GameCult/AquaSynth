@@ -249,8 +249,8 @@ public static class PatchScript
                     SetDspOutput(rest, line);
                     return;
                 case "carrier" when rawCommand.Equals("out", StringComparison.OrdinalIgnoreCase) &&
-                                    _pendingOperatorGraph is null &&
                                     !LooksLikeKeyValueFields(rest):
+                    FlushPendingOperatorGraph();
                     SetDspOutput(rest, line);
                     return;
                 case "param":
@@ -2935,7 +2935,12 @@ public static class PatchScript
             {
                 var tokens = TokenizeFields(body);
                 var firstLhs = body[..eq].Trim();
-                if (tokens.Count > 1 || firstLhs.Equals("path", StringComparison.OrdinalIgnoreCase) || firstLhs.Equals("alias", StringComparison.OrdinalIgnoreCase))
+                if (LooksLikeKeyValueFields(body) &&
+                    (tokens.Count > 1 ||
+                     firstLhs.Equals("path", StringComparison.OrdinalIgnoreCase) ||
+                     firstLhs.Equals("file", StringComparison.OrdinalIgnoreCase) ||
+                     firstLhs.Equals("lib", StringComparison.OrdinalIgnoreCase) ||
+                     firstLhs.Equals("alias", StringComparison.OrdinalIgnoreCase)))
                 {
                     var fields = ParseFields(tokens, line);
                     path = RequiredAny(fields, ["path", "file", "lib"], line);
@@ -3002,8 +3007,28 @@ public static class PatchScript
 
             if (string.IsNullOrWhiteSpace(name))
             {
-                var segment = controlPath.Split('/', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? "trigger";
-                name = SafeName(segment);
+                var segments = controlPath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+                var leaf = SafeName(segments.LastOrDefault() ?? "trigger");
+                name = leaf;
+                if (HasDspNodeName(name))
+                {
+                    var qualified = segments.Length > 1
+                        ? SafeName(string.Join("_", segments))
+                        : leaf;
+                    if (!HasDspNodeName(qualified))
+                    {
+                        name = qualified;
+                    }
+                    else
+                    {
+                        var suffix = 2;
+                        while (HasDspNodeName($"{qualified}_{suffix}"))
+                        {
+                            suffix++;
+                        }
+                        name = $"{qualified}_{suffix}";
+                    }
+                }
             }
 
             if (!IsSimpleIdentifier(name))
@@ -3234,6 +3259,9 @@ public static class PatchScript
 
             throw new PatchScriptException(line, $"{command} requires `trig=` or a declared `trigger`");
         }
+
+        private bool HasDspNodeName(string name) =>
+            _dspNodes.Any(node => string.Equals(node.Name, name, StringComparison.Ordinal));
 
         private void AddControlSurface(IReadOnlyDictionary<string, string> fields, int line)
         {
