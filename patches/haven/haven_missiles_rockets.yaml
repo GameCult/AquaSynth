@@ -1,0 +1,479 @@
+version: 1
+family: haven-missiles-rockets
+reference_root: "D:\\Google Drive\\Gamecult\\Aetheria\\Audio\\WIP & Ideas\\Haven\\MWO Soundpack"
+coverage_count: 22
+entries:
+  - wav: "ATM NEB1.wav"
+    patch: "patches/haven/missile_launch.aqua"
+    duration_s: 1.81
+    params:
+      /weapon/salvo_dur_s: 0.42
+      /weapon/salvo_hz: 16.5
+      /weapon/plume_dur_s: 1.12
+      /weapon/tube_hz: 102.0
+      /weapon/pop_hz: 920.0
+      /weapon/roar_hz: 158.0
+      /weapon/hiss_hz: 2150.0
+      /weapon/sweep_ratio: 0.52
+      /weapon/grit: 0.80
+      /weapon/pop_mix: 1.18
+      /weapon/plume_mix: 1.08
+      /weapon/chirp_hi_hz: 1850.0
+      /weapon/chirp_mix: 0.25
+      /weapon/bulkhead_hz: 14000.0
+      /housing/f0_hz: 156.0
+      /mix/chamber_wet: 0.28
+      /mix/canyon_wet: 0.52
+      /mix/canyon_tail_s: 1.45
+      /mix/stereo_width: 0.86
+  - wav: "ATM NEB2.wav"
+    patch: "patches/haven/missile_launch.aqua"
+    duration_s: 1.70
+    params:
+      /weapon/salvo_dur_s: 0.38
+      /weapon/salvo_hz: 18.0
+      /weapon/plume_dur_s: 1.05
+      /weapon/tube_hz: 108.0
+      /weapon/pop_hz: 980.0
+      /weapon/roar_hz: 166.0
+      /weapon/hiss_hz: 2280.0
+      /weapon/sweep_ratio: 0.54
+      /weapon/grit: 0.82
+      /weapon/pop_mix: 1.22
+      /weapon/plume_mix: 1.04
+      /weapon/chirp_hi_hz: 1980.0
+      /weapon/chirp_mix: 0.28
+      /weapon/bulkhead_hz: 14000.0
+      /housing/f0_hz: 164.0
+      /mix/chamber_wet: 0.26
+      /mix/canyon_wet: 0.48
+      /mix/canyon_tail_s: 1.35
+      /mix/stereo_width: 0.88
+  - wav: "ATMNEW_Sweet.wav"
+    patch: "patches/haven/missile_launch.aqua"
+    duration_s: 1.81
+    params:
+      /weapon/salvo_dur_s: 0.18
+      /weapon/salvo_hz: 12.0
+      /weapon/plume_dur_s: 1.35
+      /weapon/tube_hz: 148.0
+      /weapon/pop_hz: 1480.0
+      /weapon/roar_hz: 225.0
+      /weapon/hiss_hz: 3250.0
+      /weapon/sweep_ratio: 0.62
+      /weapon/grit: 0.64
+      /weapon/pop_mix: 0.12
+      /weapon/plume_mix: 0.86
+      /weapon/chirp_hi_hz: 2650.0
+      /weapon/chirp_mix: 0.72
+      /weapon/bulkhead_hz: 14000.0
+      /housing/f0_hz: 210.0
+      /mix/chamber_wet: 0.22
+      /mix/canyon_wet: 0.44
+      /mix/canyon_tail_s: 1.35
+      /mix/stereo_width: 0.94
+  - wav: "IS LRM 1.wav"
+    patch: "patches/haven/missile_launch.aqua"
+    duration_s: 3.14
+    params:
+      /weapon/salvo_dur_s: 0.88
+      /weapon/salvo_hz: 15.5
+      /weapon/plume_dur_s: 1.85
+      /weapon/tube_hz: 96.0
+      /weapon/pop_hz: 760.0
+      /weapon/roar_hz: 138.0
+      /weapon/hiss_hz: 1750.0
+      /weapon/sweep_ratio: 0.45
+      /weapon/grit: 0.76
+      /weapon/pop_mix: 1.25
+      /weapon/plume_mix: 0.92
+      /weapon/chirp_mix: 0.00
+      /weapon/bulkhead_hz: 14000.0
+      /housing/f0_hz: 148.0
+      /mix/chamber_wet: 0.28
+      /mix/canyon_wet: 0.65
+      /mix/canyon_tail_s: 2.45
+      /mix/stereo_width: 0.86
+  - wav: "IS LRM 2.wav"
+    patch: "patches/haven/missile_launch.aqua"
+    duration_s: 3.44
+    params:
+      /weapon/salvo_dur_s: 1.05
+      /weapon/salvo_hz: 14.0
+      /weapon/plume_dur_s: 2.05
+      /weapon/tube_hz: 86.0
+      /weapon/pop_hz: 680.0
+      /weapon/roar_hz: 122.0
+      /weapon/hiss_hz: 1580.0
+      /weapon/sweep_ratio: 0.42
+      /weapon/grit: 0.78
+      /weapon/pop_mix: 1.30
+      /weapon/plume_mix: 0.96
+      /weapon/chirp_mix: 0.00
+      /weapon/bulkhead_hz: 14000.0
+      /housing/f0_hz: 136.0
+      /mix/chamber_wet: 0.30
+      /mix/canyon_wet: 0.68
+      /mix/canyon_tail_s: 2.65
+      /mix/stereo_width: 0.88
+  - wav: "IS LRM 3.wav"
+    patch: "patches/haven/missile_launch.aqua"
+    duration_s: 3.23
+    params:
+      /weapon/salvo_dur_s: 0.94
+      /weapon/salvo_hz: 15.0
+      /weapon/plume_dur_s: 1.92
+      /weapon/tube_hz: 90.0
+      /weapon/pop_hz: 720.0
+      /weapon/roar_hz: 130.0
+      /weapon/hiss_hz: 1650.0
+      /weapon/sweep_ratio: 0.44
+      /weapon/grit: 0.75
+      /weapon/pop_mix: 1.28
+      /weapon/plume_mix: 0.94
+      /weapon/chirp_mix: 0.00
+      /weapon/bulkhead_hz: 14000.0
+      /housing/f0_hz: 142.0
+      /mix/chamber_wet: 0.28
+      /mix/canyon_wet: 0.66
+      /mix/canyon_tail_s: 2.50
+      /mix/stereo_width: 0.86
+  - wav: "missilefire_internal10.wav"
+    patch: "patches/haven/missile_launch.aqua"
+    duration_s: 0.64
+    params:
+      /weapon/salvo_dur_s: 0.22
+      /weapon/salvo_hz: 24.0
+      /weapon/plume_dur_s: 0.36
+      /weapon/tube_hz: 118.0
+      /weapon/pop_hz: 820.0
+      /weapon/roar_hz: 165.0
+      /weapon/hiss_hz: 1650.0
+      /weapon/sweep_ratio: 0.56
+      /weapon/grit: 0.70
+      /weapon/pop_mix: 1.22
+      /weapon/plume_mix: 0.88
+      /weapon/chirp_mix: 0.00
+      /weapon/bulkhead_hz: 1850.0
+      /housing/f0_hz: 145.0
+      /mix/chamber_wet: 0.52
+      /mix/canyon_wet: 0.14
+      /mix/canyon_tail_s: 0.35
+      /mix/stereo_width: 0.72
+  - wav: "missilefire_internal2.wav"
+    patch: "patches/haven/missile_launch.aqua"
+    duration_s: 0.78
+    params:
+      /weapon/salvo_dur_s: 0.28
+      /weapon/salvo_hz: 21.0
+      /weapon/plume_dur_s: 0.44
+      /weapon/tube_hz: 126.0
+      /weapon/pop_hz: 890.0
+      /weapon/roar_hz: 182.0
+      /weapon/hiss_hz: 1850.0
+      /weapon/sweep_ratio: 0.58
+      /weapon/grit: 0.68
+      /weapon/pop_mix: 1.18
+      /weapon/plume_mix: 0.82
+      /weapon/chirp_mix: 0.00
+      /weapon/bulkhead_hz: 2100.0
+      /housing/f0_hz: 158.0
+      /mix/chamber_wet: 0.48
+      /mix/canyon_wet: 0.10
+      /mix/canyon_tail_s: 0.30
+      /mix/stereo_width: 0.70
+  - wav: "missilefire_internal6.wav"
+    patch: "patches/haven/missile_launch.aqua"
+    duration_s: 0.78
+    params:
+      /weapon/salvo_dur_s: 0.30
+      /weapon/salvo_hz: 19.5
+      /weapon/plume_dur_s: 0.46
+      /weapon/tube_hz: 112.0
+      /weapon/pop_hz: 780.0
+      /weapon/roar_hz: 156.0
+      /weapon/hiss_hz: 1580.0
+      /weapon/sweep_ratio: 0.55
+      /weapon/grit: 0.72
+      /weapon/pop_mix: 1.24
+      /weapon/plume_mix: 0.86
+      /weapon/chirp_mix: 0.00
+      /weapon/bulkhead_hz: 1750.0
+      /housing/f0_hz: 138.0
+      /mix/chamber_wet: 0.50
+      /mix/canyon_wet: 0.12
+      /mix/canyon_tail_s: 0.32
+      /mix/stereo_width: 0.72
+  - wav: "missiles.wav"
+    patch: "patches/haven/missile_launch.aqua"
+    duration_s: 1.61
+    params:
+      /weapon/salvo_dur_s: 0.48
+      /weapon/salvo_hz: 18.0
+      /weapon/plume_dur_s: 1.08
+      /weapon/tube_hz: 116.0
+      /weapon/pop_hz: 1050.0
+      /weapon/roar_hz: 178.0
+      /weapon/hiss_hz: 2550.0
+      /weapon/sweep_ratio: 0.50
+      /weapon/grit: 0.74
+      /weapon/pop_mix: 1.15
+      /weapon/plume_mix: 0.96
+      /weapon/chirp_mix: 0.00
+      /weapon/bulkhead_hz: 14000.0
+      /housing/f0_hz: 172.0
+      /mix/chamber_wet: 0.25
+      /mix/canyon_wet: 0.46
+      /mix/canyon_tail_s: 1.25
+      /mix/stereo_width: 0.84
+  - wav: "missiles_2.wav"
+    patch: "patches/haven/missile_launch.aqua"
+    duration_s: 4.59
+    params:
+      /weapon/salvo_dur_s: 1.35
+      /weapon/salvo_hz: 22.0
+      /weapon/plume_dur_s: 2.85
+      /weapon/tube_hz: 132.0
+      /weapon/pop_hz: 1420.0
+      /weapon/roar_hz: 215.0
+      /weapon/hiss_hz: 3650.0
+      /weapon/sweep_ratio: 0.46
+      /weapon/grit: 0.78
+      /weapon/pop_mix: 1.05
+      /weapon/plume_mix: 1.15
+      /weapon/chirp_hi_hz: 2800.0
+      /weapon/chirp_mix: 0.22
+      /weapon/bulkhead_hz: 14000.0
+      /housing/f0_hz: 195.0
+      /mix/chamber_wet: 0.24
+      /mix/canyon_wet: 0.62
+      /mix/canyon_tail_s: 3.20
+      /mix/stereo_width: 0.92
+  - wav: "MRM1.wav"
+    patch: "patches/haven/missile_launch.aqua"
+    duration_s: 1.81
+    params:
+      /weapon/salvo_dur_s: 0.46
+      /weapon/salvo_hz: 20.0
+      /weapon/plume_dur_s: 0.98
+      /weapon/tube_hz: 118.0
+      /weapon/pop_hz: 1120.0
+      /weapon/roar_hz: 184.0
+      /weapon/hiss_hz: 2620.0
+      /weapon/sweep_ratio: 0.50
+      /weapon/grit: 0.78
+      /weapon/pop_mix: 1.22
+      /weapon/plume_mix: 1.00
+      /weapon/chirp_mix: 0.00
+      /weapon/bulkhead_hz: 14000.0
+      /housing/f0_hz: 176.0
+      /mix/chamber_wet: 0.26
+      /mix/canyon_wet: 0.48
+      /mix/canyon_tail_s: 1.35
+      /mix/stereo_width: 0.85
+  - wav: "MRM2.wav"
+    patch: "patches/haven/missile_launch.aqua"
+    duration_s: 1.77
+    params:
+      /weapon/salvo_dur_s: 0.50
+      /weapon/salvo_hz: 18.5
+      /weapon/plume_dur_s: 1.02
+      /weapon/tube_hz: 110.0
+      /weapon/pop_hz: 1020.0
+      /weapon/roar_hz: 168.0
+      /weapon/hiss_hz: 2350.0
+      /weapon/sweep_ratio: 0.48
+      /weapon/grit: 0.80
+      /weapon/pop_mix: 1.26
+      /weapon/plume_mix: 1.02
+      /weapon/chirp_mix: 0.00
+      /weapon/bulkhead_hz: 14000.0
+      /housing/f0_hz: 168.0
+      /mix/chamber_wet: 0.26
+      /mix/canyon_wet: 0.50
+      /mix/canyon_tail_s: 1.40
+      /mix/stereo_width: 0.85
+  - wav: "MRM3.wav"
+    patch: "patches/haven/missile_launch.aqua"
+    duration_s: 1.91
+    params:
+      /weapon/salvo_dur_s: 0.42
+      /weapon/salvo_hz: 21.5
+      /weapon/plume_dur_s: 0.92
+      /weapon/tube_hz: 114.0
+      /weapon/pop_hz: 1060.0
+      /weapon/roar_hz: 174.0
+      /weapon/hiss_hz: 2450.0
+      /weapon/sweep_ratio: 0.52
+      /weapon/grit: 0.76
+      /weapon/pop_mix: 1.20
+      /weapon/plume_mix: 0.96
+      /weapon/chirp_mix: 0.00
+      /weapon/bulkhead_hz: 14000.0
+      /housing/f0_hz: 170.0
+      /mix/chamber_wet: 0.28
+      /mix/canyon_wet: 0.52
+      /mix/canyon_tail_s: 1.45
+      /mix/stereo_width: 0.86
+  - wav: "NEWSRM1.wav"
+    patch: "patches/haven/missile_launch.aqua"
+    duration_s: 2.40
+    params:
+      /weapon/salvo_dur_s: 0.38
+      /weapon/salvo_hz: 22.0
+      /weapon/plume_dur_s: 1.05
+      /weapon/tube_hz: 118.0
+      /weapon/pop_hz: 1080.0
+      /weapon/roar_hz: 175.0
+      /weapon/hiss_hz: 2350.0
+      /weapon/sweep_ratio: 0.50
+      /weapon/grit: 0.82
+      /weapon/pop_mix: 1.35
+      /weapon/plume_mix: 0.98
+      /weapon/chirp_mix: 0.00
+      /weapon/bulkhead_hz: 14000.0
+      /housing/f0_hz: 162.0
+      /mix/chamber_wet: 0.28
+      /mix/canyon_wet: 0.58
+      /mix/canyon_tail_s: 1.85
+      /mix/stereo_width: 0.88
+  - wav: "NEWSRM2.wav"
+    patch: "patches/haven/missile_launch.aqua"
+    duration_s: 2.40
+    params:
+      /weapon/salvo_dur_s: 0.36
+      /weapon/salvo_hz: 23.0
+      /weapon/plume_dur_s: 1.02
+      /weapon/tube_hz: 112.0
+      /weapon/pop_hz: 1020.0
+      /weapon/roar_hz: 168.0
+      /weapon/hiss_hz: 2220.0
+      /weapon/sweep_ratio: 0.48
+      /weapon/grit: 0.84
+      /weapon/pop_mix: 1.38
+      /weapon/plume_mix: 0.96
+      /weapon/chirp_mix: 0.00
+      /weapon/bulkhead_hz: 14000.0
+      /housing/f0_hz: 154.0
+      /mix/chamber_wet: 0.28
+      /mix/canyon_wet: 0.60
+      /mix/canyon_tail_s: 1.90
+      /mix/stereo_width: 0.88
+  - wav: "SRM_NEW2.wav"
+    patch: "patches/haven/missile_launch.aqua"
+    duration_s: 2.92
+    params:
+      /weapon/salvo_dur_s: 0.52
+      /weapon/salvo_hz: 20.0
+      /weapon/plume_dur_s: 1.25
+      /weapon/tube_hz: 104.0
+      /weapon/pop_hz: 940.0
+      /weapon/roar_hz: 152.0
+      /weapon/hiss_hz: 1980.0
+      /weapon/sweep_ratio: 0.46
+      /weapon/grit: 0.86
+      /weapon/pop_mix: 1.36
+      /weapon/plume_mix: 1.02
+      /weapon/chirp_mix: 0.00
+      /weapon/bulkhead_hz: 14000.0
+      /housing/f0_hz: 148.0
+      /mix/chamber_wet: 0.30
+      /mix/canyon_wet: 0.64
+      /mix/canyon_tail_s: 2.30
+      /mix/stereo_width: 0.90
+  - wav: "SW01_Weapons_Explosive_ProtonTorpedoLauncher_Torpedo_Close_VAR_0.wav"
+    patch: "patches/haven/missile_launch.aqua"
+    duration_s: 2.01
+    params:
+      /weapon/salvo_dur_s: 0.02
+      /weapon/salvo_hz: 12.0
+      /weapon/plume_dur_s: 1.20
+      /weapon/tube_hz: 104.0
+      /weapon/pop_hz: 1450.0
+      /weapon/roar_hz: 210.0
+      /weapon/hiss_hz: 3200.0
+      /weapon/sweep_ratio: 0.45
+      /weapon/grit: 0.82
+      /weapon/pop_mix: 0.95
+      /weapon/plume_mix: 0.90
+      /weapon/chirp_hi_hz: 3200.0
+      /weapon/chirp_mix: 1.05
+      /weapon/bulkhead_hz: 14000.0
+      /housing/f0_hz: 185.0
+      /mix/chamber_wet: 0.24
+      /mix/canyon_wet: 0.42
+      /mix/canyon_tail_s: 1.25
+      /mix/stereo_width: 0.88
+  - wav: "SW01_Weapons_Projectiles_GenericRocket_PassBy_VAR_01 2 0 0.wav"
+    patch: "patches/haven/missile_passby.aqua"
+    duration_s: 0.99
+    params:
+      /weapon/pass_dur_s: 0.98
+      /weapon/peak_frac: 0.32
+      /weapon/roar_hz: 180.0
+      /weapon/whistle_hz: 1240.0
+      /weapon/air_hz: 2900.0
+      /weapon/doppler_shift: 0.48
+      /weapon/steepness: 8.2
+      /weapon/grit: 0.76
+      /weapon/pan_sweep: 0.62
+      /mix/chamber_wet: 0.20
+      /mix/canyon_wet: 0.35
+      /mix/canyon_tail_s: 0.75
+      /mix/stereo_width: 0.95
+  - wav: "SW01_Weapons_Projectiles_GenericRocket_PassBy_VAR_01 3 0 0.wav"
+    patch: "patches/haven/missile_passby.aqua"
+    duration_s: 1.11
+    params:
+      /weapon/pass_dur_s: 1.08
+      /weapon/peak_frac: 0.26
+      /weapon/roar_hz: 192.0
+      /weapon/whistle_hz: 1380.0
+      /weapon/air_hz: 3180.0
+      /weapon/doppler_shift: 0.52
+      /weapon/steepness: 9.0
+      /weapon/grit: 0.78
+      /weapon/pan_sweep: -0.66
+      /mix/chamber_wet: 0.18
+      /mix/canyon_wet: 0.32
+      /mix/canyon_tail_s: 0.70
+      /mix/stereo_width: 0.98
+  - wav: "SW01_Weapons_Projectiles_GenericRocket_PassBy_VAR_01 4 0 0.wav"
+    patch: "patches/haven/missile_passby.aqua"
+    duration_s: 1.08
+    params:
+      /weapon/pass_dur_s: 1.06
+      /weapon/peak_frac: 0.42
+      /weapon/roar_hz: 168.0
+      /weapon/whistle_hz: 1120.0
+      /weapon/air_hz: 2680.0
+      /weapon/doppler_shift: 0.44
+      /weapon/steepness: 7.4
+      /weapon/grit: 0.74
+      /weapon/pan_sweep: 0.54
+      /mix/chamber_wet: 0.22
+      /mix/canyon_wet: 0.38
+      /mix/canyon_tail_s: 0.80
+      /mix/stereo_width: 0.94
+  - wav: "SW01_Weapons_Projectiles_GenericRocket_TrailLoop_VAR_01 0 0 0.wav"
+    patch: "patches/haven/missile_launch.aqua"
+    duration_s: 6.55
+    params:
+      /weapon/salvo_dur_s: 0.01
+      /weapon/salvo_hz: 6.0
+      /weapon/plume_dur_s: 6.55
+      /weapon/tube_hz: 130.0
+      /weapon/pop_hz: 900.0
+      /weapon/roar_hz: 158.0
+      /weapon/hiss_hz: 2180.0
+      /weapon/sweep_ratio: 0.98
+      /weapon/grit: 0.76
+      /weapon/pop_mix: 0.00
+      /weapon/plume_mix: 1.24
+      /weapon/chirp_mix: 0.00
+      /weapon/bulkhead_hz: 14000.0
+      /housing/f0_hz: 165.0
+      /mix/chamber_wet: 0.16
+      /mix/canyon_wet: 0.12
+      /mix/canyon_tail_s: 0.65
+      /mix/stereo_width: 0.88

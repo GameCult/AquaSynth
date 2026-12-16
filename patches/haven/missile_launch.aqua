@@ -1,0 +1,64 @@
+# Haven-style Missile, Salvo & Torpedo Launcher (LRM/MRM/SRM/ATM/Torpedo/Trail) — stereo modular .aqua port
+patch channels=2 duration=2.40
+
+lib sq = "stage_seq.lib"
+lib tr = "transient.lib"
+lib sb = "sub_punch.lib"
+lib mm = "metal_modal.lib"
+lib pg = "plasma_grit.lib"
+lib fx = "space.lib"
+
+trigger trig path=/trigger
+
+param /weapon/salvo_dur_s default=0.55 min=0.005 max=2.20 step=0.005 rate=instant
+param /weapon/salvo_hz default=16.0 min=3.0 max=38.0 step=0.5 rate=instant
+param /weapon/plume_dur_s default=1.45 min=0.12 max=7.00 step=0.02 rate=instant
+param /weapon/tube_hz default=112.0 min=52.0 max=280.0 step=1.0 rate=instant
+param /weapon/pop_hz default=980.0 min=280.0 max=3200.0 step=10.0 rate=instant
+param /weapon/roar_hz default=168.0 min=75.0 max=520.0 step=2.0 rate=instant
+param /weapon/hiss_hz default=2400.0 min=650.0 max=6200.0 step=20.0 rate=instant
+param /weapon/sweep_ratio default=0.58 min=0.25 max=1.00 step=0.01 rate=instant
+param /weapon/grit default=0.72 min=0.15 max=1.00 step=0.01 rate=instant
+param /weapon/pop_mix default=1.05 min=0.00 max=1.60 step=0.01 rate=instant
+param /weapon/plume_mix default=1.00 min=0.00 max=1.60 step=0.01 rate=instant
+param /weapon/chirp_hi_hz default=1900.0 min=380.0 max=5200.0 step=10.0 rate=instant
+param /weapon/chirp_mix default=0.00 min=0.00 max=1.50 step=0.01 rate=instant
+param /weapon/bulkhead_hz default=14000.0 min=450.0 max=16000.0 step=10.0 rate=instant
+param /housing/f0_hz default=165.0 min=75.0 max=380.0 step=1.0 rate=instant
+param /mix/chamber_wet default=0.28 min=0.00 max=1.00 step=0.01 rate=instant
+param /mix/canyon_wet default=0.52 min=0.00 max=1.00 step=0.01 rate=instant
+param /mix/canyon_tail_s default=1.65 min=0.18 max=4.50 step=0.05 rate=instant
+param /mix/stereo_width default=0.86 min=0.00 max=1.50 step=0.01 rate=instant
+
+sig salvo_trig = sq.pulse_trig(@/weapon/salvo_hz, 0.45, 0.0, @/weapon/salvo_dur_s, trig)
+sig plume_gate = sq.gate_s(0.0, @/weapon/plume_dur_s, trig)
+sig salvo_var = 0.80 + 0.28 * (tr.noise_s(705) : fi.lowpass(2, 34.0))
+
+# Initial pod breech/tube pneumatic blast + staggered salvo ignition pops
+sig tube_c = sb.muzzle_blast(@/weapon/tube_hz, max(32.0, @/weapon/tube_hz * 0.40), 0.16, @/weapon/pop_hz, 1.25, 1.02, 2.05, 701, trig) * @/weapon/pop_mix
+sig burst_l = (sb.mech_thump(@/weapon/tube_hz * 1.15, 0.072, 711, salvo_trig) * 0.85
+    + sb.muzzle_blast(@/weapon/tube_hz * 1.25, max(36.0, @/weapon/tube_hz * 0.45), 0.065, @/weapon/pop_hz * 1.15, 0.85, 0.92, 1.85, 725, salvo_trig) * 0.62
+    + tr.pneumatic_click(@/weapon/pop_hz * 1.35, @/weapon/hiss_hz, 24.0, 721, salvo_trig) * 0.68) * @/weapon/pop_mix * salvo_var
+sig burst_r = (sb.mech_thump(@/weapon/tube_hz * 1.18, 0.076, 712, salvo_trig) * 0.85
+    + sb.muzzle_blast(@/weapon/tube_hz * 1.28, max(36.0, @/weapon/tube_hz * 0.45), 0.068, @/weapon/pop_hz * 1.10, 0.85, 0.92, 1.85, 726, salvo_trig) * 0.62
+    + tr.pneumatic_click(@/weapon/pop_hz * 1.28, @/weapon/hiss_hz * 0.95, 26.0, 722, salvo_trig) * 0.68) * @/weapon/pop_mix * salvo_var
+
+# Solid-fuel rocket exhaust plume (roaring throat + high-pressure supersonic hiss + flight sweep)
+sig plume_l = pg.rocket_plume(@/weapon/roar_hz, @/weapon/hiss_hz, @/weapon/sweep_ratio, @/weapon/grit, @/weapon/plume_dur_s, 731, trig, plume_gate) * @/weapon/plume_mix
+sig plume_r = pg.rocket_plume(@/weapon/roar_hz * 1.04, @/weapon/hiss_hz * 0.94, @/weapon/sweep_ratio, @/weapon/grit, @/weapon/plume_dur_s, 732, trig, plume_gate) * @/weapon/plume_mix
+
+# Optional high-energy torpedo shriek / swept plasma exhaust sweetener
+sig chirp_l = pg.doppler_whoosh(@/weapon/roar_hz * 1.15, @/weapon/chirp_hi_hz * 0.48, @/weapon/chirp_hi_hz, min(0.75, @/weapon/plume_dur_s * 0.72), 0.18, 0.55, 5.5, @/weapon/grit, 741, trig) * @/weapon/chirp_mix
+sig chirp_r = pg.doppler_whoosh(@/weapon/roar_hz * 1.20, @/weapon/chirp_hi_hz * 0.46, @/weapon/chirp_hi_hz * 0.95, min(0.75, @/weapon/plume_dur_s * 0.72), 0.18, 0.55, 5.5, @/weapon/grit, 742, trig) * @/weapon/chirp_mix
+
+# Launcher pod gunsteel modal housing
+housing pod_l in=(burst_l * 0.55 + tube_c * 0.35) f0=@/housing/f0_hz decay_ms=62.0 brightness=0.64 alloy=gunsteel gain=0.22
+housing pod_r in=(burst_r * 0.55 + tube_c * 0.35) f0=(@/housing/f0_hz + 9.0) decay_ms=65.0 brightness=0.64 alloy=gunsteel gain=0.22
+
+output = (tube_c + burst_l + plume_l + chirp_l + pod_l,
+          tube_c + burst_r + plume_r + chirp_r + pod_r)
+    : par(i, 2, fi.lowpass(3, @/weapon/bulkhead_hz))
+    : fx.chassis_chamber(10.5, min(2800.0, @/weapon/bulkhead_hz * 0.85 + 220.0), @/mix/chamber_wet)
+    : fx.canyon_tail(14.0, @/mix/canyon_tail_s, 480.0, 265.0, @/mix/canyon_wet)
+    : fx.stereo_width(@/mix/stereo_width)
+    : par(i, 2, sb.safe_limit(1.18, 0.92))

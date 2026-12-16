@@ -1,0 +1,404 @@
+version: 1
+family: haven-reloads-actuators-ui
+reference_root: "D:\\Google Drive\\Gamecult\\Aetheria\\Audio\\WIP & Ideas\\Haven\\MWO Soundpack"
+coverage_count: 20
+entries:
+  - wav: "CannonReload2.wav"
+    patch: "patches/haven/heavy_reload.aqua"
+    duration_s: 2.12
+    params:
+      /housing/recv_f0_hz: 98.0
+      /housing/bolt_f0_hz: 168.0
+      /housing/recv_decay_ms: 142.0
+      /housing/bolt_decay_ms: 92.0
+      /weapon/slide_hz: 410.0
+      /weapon/unlatch_at_s: 0.025
+      /weapon/eject_at_s: 0.120
+      /weapon/slide_at_s: 0.180
+      /weapon/slide_dur_s: 0.680
+      /weapon/catch_at_s: 0.920
+      /weapon/slam_at_s: 1.020
+      /weapon/lock_at_s: 1.280
+      /weapon/pin_at_s: 1.540
+      /weapon/unlatch_mix: 1.15
+      /weapon/eject_mix: 1.05
+      /weapon/slide_mix: 1.45
+      /weapon/slam_mix: 1.28
+      /weapon/lock_mix: 1.12
+      /weapon/pneu_mix: 1.15
+      /weapon/thump_mix: 1.25
+      /weapon/bulkhead_hz: 12000.0
+      /mix/chamber_wet: 0.68
+      /mix/stereo_width: 1.32
+  - wav: "eject.wav"
+    patch: "patches/haven/heavy_reload.aqua"
+    duration_s: 0.78
+    params:
+      /housing/recv_f0_hz: 210.0
+      /housing/bolt_f0_hz: 365.0
+      /housing/recv_decay_ms: 72.0
+      /housing/bolt_decay_ms: 56.0
+      /weapon/slide_hz: 980.0
+      /weapon/unlatch_at_s: 0.032
+      /weapon/eject_at_s: 0.072
+      /weapon/slide_at_s: 0.115
+      /weapon/slide_dur_s: 0.160
+      /weapon/catch_at_s: 0.190
+      /weapon/slam_at_s: 0.260
+      /weapon/lock_at_s: 0.340
+      /weapon/pin_at_s: 0.430
+      /weapon/unlatch_mix: 1.12
+      /weapon/eject_mix: 1.35
+      /weapon/slide_mix: 1.15
+      /weapon/slam_mix: 0.35
+      /weapon/lock_mix: 0.42
+      /weapon/pneu_mix: 1.38
+      /weapon/thump_mix: 0.85
+      /weapon/bulkhead_hz: 14000.0
+      /mix/chamber_wet: 0.56
+      /mix/stereo_width: 1.28
+  - wav: "lrm_srm_reload.wav"
+    patch: "patches/haven/heavy_reload.aqua"
+    duration_s: 1.57
+    params:
+      /housing/recv_f0_hz: 138.0
+      /housing/bolt_f0_hz: 235.0
+      /housing/recv_decay_ms: 112.0
+      /housing/bolt_decay_ms: 74.0
+      /weapon/slide_hz: 720.0
+      /weapon/unlatch_at_s: 0.050
+      /weapon/eject_at_s: 0.180
+      /weapon/slide_at_s: 0.100
+      /weapon/slide_dur_s: 0.440
+      /weapon/catch_at_s: 0.480
+      /weapon/slam_at_s: 0.520
+      /weapon/lock_at_s: 0.680
+      /weapon/pin_at_s: 0.880
+      /weapon/unlatch_mix: 0.28
+      /weapon/eject_mix: 0.40
+      /weapon/slide_mix: 2.15
+      /weapon/slam_mix: 1.40
+      /weapon/lock_mix: 1.05
+      /weapon/pneu_mix: 1.45
+      /weapon/thump_mix: 1.08
+      /weapon/bulkhead_hz: 14000.0
+      /mix/chamber_wet: 0.62
+      /mix/stereo_width: 1.34
+  - wav: "reload.wav"
+    patch: "patches/haven/heavy_reload.aqua"
+    duration_s: 0.94
+    params:
+      /housing/recv_f0_hz: 168.0
+      /housing/bolt_f0_hz: 295.0
+      /housing/recv_decay_ms: 92.0
+      /housing/bolt_decay_ms: 64.0
+      /weapon/slide_hz: 780.0
+      /weapon/unlatch_at_s: 0.032
+      /weapon/eject_at_s: 0.072
+      /weapon/slide_at_s: 0.135
+      /weapon/slide_dur_s: 0.380
+      /weapon/catch_at_s: 0.520
+      /weapon/slam_at_s: 0.580
+      /weapon/lock_at_s: 0.680
+      /weapon/pin_at_s: 0.780
+      /weapon/unlatch_mix: 1.08
+      /weapon/eject_mix: 1.15
+      /weapon/slide_mix: 1.05
+      /weapon/slam_mix: 1.12
+      /weapon/lock_mix: 0.96
+      /weapon/pneu_mix: 1.10
+      /weapon/thump_mix: 0.96
+      /weapon/bulkhead_hz: 14000.0
+      /mix/chamber_wet: 0.62
+      /mix/stereo_width: 1.35
+  - wav: "reload_1PITCH.wav"
+    patch: "patches/haven/heavy_reload.aqua"
+    duration_s: 1.16
+    params:
+      /housing/recv_f0_hz: 128.0
+      /housing/bolt_f0_hz: 222.0
+      /housing/recv_decay_ms: 118.0
+      /housing/bolt_decay_ms: 78.0
+      /weapon/slide_hz: 560.0
+      /weapon/unlatch_at_s: 0.036
+      /weapon/eject_at_s: 0.095
+      /weapon/slide_at_s: 0.150
+      /weapon/slide_dur_s: 0.480
+      /weapon/catch_at_s: 0.640
+      /weapon/slam_at_s: 0.720
+      /weapon/lock_at_s: 0.840
+      /weapon/pin_at_s: 0.960
+      /weapon/unlatch_mix: 0.96
+      /weapon/eject_mix: 0.92
+      /weapon/slide_mix: 1.12
+      /weapon/slam_mix: 1.24
+      /weapon/lock_mix: 1.06
+      /weapon/pneu_mix: 1.00
+      /weapon/thump_mix: 1.10
+      /weapon/bulkhead_hz: 13500.0
+      /mix/chamber_wet: 0.65
+      /mix/stereo_width: 1.36
+  - wav: "reload_2.wav"
+    patch: "patches/haven/heavy_reload.aqua"
+    duration_s: 1.21
+    params:
+      /housing/recv_f0_hz: 150.0
+      /housing/bolt_f0_hz: 262.0
+      /housing/recv_decay_ms: 108.0
+      /housing/bolt_decay_ms: 72.0
+      /weapon/slide_hz: 650.0
+      /weapon/unlatch_at_s: 0.044
+      /weapon/eject_at_s: 0.148
+      /weapon/slide_at_s: 0.190
+      /weapon/slide_dur_s: 0.480
+      /weapon/catch_at_s: 0.692
+      /weapon/slam_at_s: 0.728
+      /weapon/lock_at_s: 0.835
+      /weapon/pin_at_s: 0.955
+      /weapon/unlatch_mix: 1.00
+      /weapon/eject_mix: 1.00
+      /weapon/slide_mix: 1.00
+      /weapon/slam_mix: 1.00
+      /weapon/lock_mix: 1.00
+      /weapon/pneu_mix: 1.00
+      /weapon/thump_mix: 1.00
+      /weapon/bulkhead_hz: 14000.0
+      /mix/chamber_wet: 0.65
+      /mix/stereo_width: 1.38
+  - wav: "reload_5.wav"
+    patch: "patches/haven/heavy_reload.aqua"
+    duration_s: 1.22
+    params:
+      /housing/recv_f0_hz: 142.0
+      /housing/bolt_f0_hz: 248.0
+      /housing/recv_decay_ms: 112.0
+      /housing/bolt_decay_ms: 74.0
+      /weapon/slide_hz: 615.0
+      /weapon/unlatch_at_s: 0.060
+      /weapon/eject_at_s: 0.160
+      /weapon/slide_at_s: 0.210
+      /weapon/slide_dur_s: 0.360
+      /weapon/catch_at_s: 0.390
+      /weapon/slam_at_s: 0.420
+      /weapon/lock_at_s: 0.760
+      /weapon/pin_at_s: 0.920
+      /weapon/unlatch_mix: 1.05
+      /weapon/eject_mix: 1.12
+      /weapon/slide_mix: 1.18
+      /weapon/slam_mix: 1.18
+      /weapon/lock_mix: 1.08
+      /weapon/pneu_mix: 1.05
+      /weapon/thump_mix: 1.08
+      /weapon/bulkhead_hz: 14000.0
+      /mix/chamber_wet: 0.65
+      /mix/stereo_width: 1.38
+  - wav: "SC1.wav"
+    patch: "patches/haven/shell_casing.aqua"
+    duration_s: 1.19
+    params:
+      /casing/onset_s: 0.070
+      /casing/f0_hz: 420.0
+      /casing/decay_ms: 135.0
+      /casing/hardness: 0.58
+      /casing/bounce_span_s: 0.34
+      /casing/bounce_gain: 0.48
+      /casing/double_hit_mix: 0.12
+      /casing/pan: 0.08
+      /mix/chamber_wet: 0.38
+      /mix/stereo_width: 0.92
+  - wav: "SC2.wav"
+    patch: "patches/haven/shell_casing.aqua"
+    duration_s: 1.22
+    params:
+      /casing/onset_s: 0.070
+      /casing/f0_hz: 520.0
+      /casing/decay_ms: 118.0
+      /casing/hardness: 0.62
+      /casing/bounce_span_s: 0.46
+      /casing/bounce_gain: 0.62
+      /casing/double_hit_mix: 0.16
+      /casing/pan: -0.10
+      /mix/chamber_wet: 0.40
+      /mix/stereo_width: 0.94
+  - wav: "SC3.wav"
+    patch: "patches/haven/shell_casing.aqua"
+    duration_s: 1.45
+    params:
+      /casing/onset_s: 0.068
+      /casing/f0_hz: 610.0
+      /casing/decay_ms: 124.0
+      /casing/hardness: 0.68
+      /casing/bounce_span_s: 0.44
+      /casing/bounce_gain: 0.54
+      /casing/double_hit_mix: 0.14
+      /casing/pan: 0.12
+      /mix/chamber_wet: 0.42
+      /mix/stereo_width: 0.96
+  - wav: "SC4.wav"
+    patch: "patches/haven/shell_casing.aqua"
+    duration_s: 0.88
+    params:
+      /casing/onset_s: 0.105
+      /casing/f0_hz: 675.0
+      /casing/decay_ms: 90.0
+      /casing/hardness: 0.72
+      /casing/bounce_span_s: 0.18
+      /casing/bounce_gain: 0.42
+      /casing/double_hit_mix: 0.10
+      /casing/pan: -0.14
+      /mix/chamber_wet: 0.36
+      /mix/stereo_width: 0.90
+  - wav: "SC5.wav"
+    patch: "patches/haven/shell_casing.aqua"
+    duration_s: 0.76
+    params:
+      /casing/onset_s: 0.095
+      /casing/f0_hz: 980.0
+      /casing/decay_ms: 78.0
+      /casing/hardness: 0.82
+      /casing/bounce_span_s: 0.16
+      /casing/bounce_gain: 0.55
+      /casing/double_hit_mix: 0.88
+      /casing/pan: 0.16
+      /mix/chamber_wet: 0.34
+      /mix/stereo_width: 0.92
+  - wav: "SC6.wav"
+    patch: "patches/haven/shell_casing.aqua"
+    duration_s: 2.10
+    params:
+      /casing/onset_s: 0.080
+      /casing/f0_hz: 820.0
+      /casing/decay_ms: 140.0
+      /casing/hardness: 0.76
+      /casing/bounce_span_s: 0.42
+      /casing/bounce_gain: 0.66
+      /casing/double_hit_mix: 0.90
+      /casing/pan: -0.08
+      /mix/chamber_wet: 0.44
+      /mix/stereo_width: 0.96
+  - wav: "SC7.wav"
+    patch: "patches/haven/shell_casing.aqua"
+    duration_s: 0.93
+    params:
+      /casing/onset_s: 0.095
+      /casing/f0_hz: 1180.0
+      /casing/decay_ms: 72.0
+      /casing/hardness: 0.86
+      /casing/bounce_span_s: 0.38
+      /casing/bounce_gain: 0.60
+      /casing/double_hit_mix: 0.88
+      /casing/pan: 0.18
+      /mix/chamber_wet: 0.36
+      /mix/stereo_width: 0.94
+  - wav: "SC8.wav"
+    patch: "patches/haven/shell_casing.aqua"
+    duration_s: 1.70
+    params:
+      /casing/onset_s: 0.052
+      /casing/f0_hz: 740.0
+      /casing/decay_ms: 108.0
+      /casing/hardness: 0.74
+      /casing/bounce_span_s: 0.42
+      /casing/bounce_gain: 0.52
+      /casing/double_hit_mix: 0.15
+      /casing/pan: -0.12
+      /mix/chamber_wet: 0.40
+      /mix/stereo_width: 0.94
+  - wav: "SC9.wav"
+    patch: "patches/haven/shell_casing.aqua"
+    duration_s: 0.93
+    params:
+      /casing/onset_s: 0.095
+      /casing/f0_hz: 1260.0
+      /casing/decay_ms: 68.0
+      /casing/hardness: 0.88
+      /casing/bounce_span_s: 0.38
+      /casing/bounce_gain: 0.56
+      /casing/double_hit_mix: 0.85
+      /casing/pan: 0.22
+      /mix/chamber_wet: 0.34
+      /mix/stereo_width: 0.92
+  - wav: "turret9.wav"
+    patch: "patches/haven/actuator_ui.aqua"
+    duration_s: 1.66
+    params:
+      /servo/dur_s: 1.58
+      /servo/lo_hz: 135.0
+      /servo/hi_hz: 285.0
+      /servo/pulse_hz: 14.0
+      /servo/grit: 0.55
+      /servo/mix: 1.05
+      /mech/latch_at_s: 0.08
+      /mech/latch_hz: 175.0
+      /mech/latch_mix: 0.18
+      /ui/tone1_at_s: 0.45
+      /ui/tone1_hz: 1180.0
+      /ui/tone2_at_s: 2.85
+      /ui/tone2_hz: 1680.0
+      /ui/tone_dur_s: 0.11
+      /ui/tone_mix: 0.00
+      /mix/chamber_wet: 0.35
+      /mix/stereo_width: 0.82
+  - wav: "Utilities-Mine or System activation-05.wav"
+    patch: "patches/haven/actuator_ui.aqua"
+    duration_s: 5.58
+    params:
+      /servo/dur_s: 2.60
+      /servo/lo_hz: 115.0
+      /servo/hi_hz: 195.0
+      /servo/pulse_hz: 9.5
+      /servo/grit: 0.68
+      /servo/mix: 0.85
+      /mech/latch_at_s: 0.06
+      /mech/latch_hz: 145.0
+      /mech/latch_mix: 1.18
+      /ui/tone1_at_s: 1.15
+      /ui/tone1_hz: 1220.0
+      /ui/tone2_at_s: 3.74
+      /ui/tone2_hz: 1760.0
+      /ui/tone_dur_s: 0.14
+      /ui/tone_mix: 1.05
+      /mix/chamber_wet: 0.42
+      /mix/stereo_width: 0.88
+  - wav: "Utilities-Mine or System activation-06.wav"
+    patch: "patches/haven/actuator_ui.aqua"
+    duration_s: 4.51
+    params:
+      /servo/dur_s: 2.15
+      /servo/lo_hz: 138.0
+      /servo/hi_hz: 245.0
+      /servo/pulse_hz: 11.0
+      /servo/grit: 0.72
+      /servo/mix: 0.88
+      /mech/latch_at_s: 0.07
+      /mech/latch_hz: 168.0
+      /mech/latch_mix: 1.22
+      /ui/tone1_at_s: 0.92
+      /ui/tone1_hz: 1440.0
+      /ui/tone2_at_s: 3.16
+      /ui/tone2_hz: 2080.0
+      /ui/tone_dur_s: 0.12
+      /ui/tone_mix: 1.10
+      /mix/chamber_wet: 0.40
+      /mix/stereo_width: 0.90
+  - wav: "Utilities-Mine or System activation-07.wav"
+    patch: "patches/haven/actuator_ui.aqua"
+    duration_s: 4.43
+    params:
+      /servo/dur_s: 2.05
+      /servo/lo_hz: 122.0
+      /servo/hi_hz: 215.0
+      /servo/pulse_hz: 10.0
+      /servo/grit: 0.66
+      /servo/mix: 0.86
+      /mech/latch_at_s: 0.10
+      /mech/latch_hz: 154.0
+      /mech/latch_mix: 1.15
+      /ui/tone1_at_s: 0.82
+      /ui/tone1_hz: 1320.0
+      /ui/tone2_at_s: 1.79
+      /ui/tone2_hz: 1890.0
+      /ui/tone_dur_s: 0.13
+      /ui/tone_mix: 1.08
+      /mix/chamber_wet: 0.40
+      /mix/stereo_width: 0.88

@@ -1,0 +1,70 @@
+# Haven-style Turret Actuator & Cockpit System Activation UI (turret9, Utilities-*) — stereo modular .aqua port
+patch channels=2 duration=1.65
+
+lib sq = "stage_seq.lib"
+lib tr = "transient.lib"
+lib sb = "sub_punch.lib"
+lib mm = "metal_modal.lib"
+lib fx = "space.lib"
+
+trigger trig path=/trigger
+
+param /servo/dur_s default=1.58 min=0.20 max=5.50 step=0.02 rate=instant
+param /servo/lo_hz default=135.0 min=55.0 max=420.0 step=2.0 rate=instant
+param /servo/hi_hz default=285.0 min=95.0 max=950.0 step=5.0 rate=instant
+param /servo/pulse_hz default=14.0 min=4.0 max=38.0 step=0.5 rate=instant
+param /servo/grit default=0.55 min=0.10 max=1.00 step=0.01 rate=instant
+param /servo/mix default=1.05 min=0.00 max=1.50 step=0.01 rate=instant
+param /mech/latch_at_s default=0.08 min=0.01 max=4.50 step=0.01 rate=instant
+param /mech/latch_hz default=175.0 min=85.0 max=480.0 step=2.0 rate=instant
+param /mech/latch_mix default=0.18 min=0.00 max=1.50 step=0.01 rate=instant
+param /ui/tone1_at_s default=0.45 min=0.02 max=5.00 step=0.01 rate=instant
+param /ui/tone1_hz default=1180.0 min=320.0 max=3600.0 step=10.0 rate=instant
+param /ui/tone2_at_s default=2.85 min=0.05 max=5.50 step=0.01 rate=instant
+param /ui/tone2_hz default=1680.0 min=320.0 max=4200.0 step=10.0 rate=instant
+param /ui/tone_dur_s default=0.11 min=0.02 max=0.45 step=0.01 rate=instant
+param /ui/tone_mix default=0.00 min=0.00 max=1.40 step=0.01 rate=instant
+param /mix/chamber_wet default=0.35 min=0.00 max=1.00 step=0.01 rate=instant
+param /mix/stereo_width default=0.82 min=0.00 max=1.50 step=0.01 rate=instant
+
+stage latch1 at=@/mech/latch_at_s trig=trig
+stage latch2 at=(@/mech/latch_at_s + 0.14) trig=trig
+stage latch3 at=(@/ui/tone1_at_s + 0.22) trig=trig
+stage tone1 at=@/ui/tone1_at_s dur=@/ui/tone_dur_s trig=trig
+stage tone2 at=@/ui/tone2_at_s dur=@/ui/tone_dur_s trig=trig
+
+sig servo_gate = sq.gate_s(0.0, @/servo/dur_s, trig)
+sig servo_l = mm.servo_whine(@/servo/lo_hz, @/servo/hi_hz, @/servo/dur_s, @/servo/pulse_hz, @/servo/grit, 901, trig, servo_gate) * @/servo/mix
+sig servo_r = mm.servo_whine(@/servo/lo_hz * 1.03, @/servo/hi_hz * 0.975, @/servo/dur_s, @/servo/pulse_hz, @/servo/grit, 902, trig, servo_gate) * @/servo/mix
+
+sig relay_trig = sq.pulse_trig(7.5, 0.35, @/mech/latch_at_s + 0.20, max(0.05, @/servo/dur_s * 0.65), trig)
+sig mech_l = (mm.breech_cycle(@/mech/latch_hz, @/mech/latch_hz * 9.5, 0.032, 65.0, 0.62, 911, latch1_trig) * 0.85
+    + tr.pneumatic_click(2100.0, 2600.0, 48.0, 921, latch2_trig) * 0.80
+    + mm.breech_cycle(@/mech/latch_hz * 1.25, @/mech/latch_hz * 11.0, 0.024, 52.0, 0.58, 915, latch3_trig) * 0.72
+    + tr.pneumatic_click(2650.0, 2200.0, 16.0, 925, relay_trig) * 0.42) * @/mech/latch_mix
+sig mech_r = (mm.breech_cycle(@/mech/latch_hz + 11.0, @/mech/latch_hz * 9.2, 0.036, 68.0, 0.62, 912, latch1_trig) * 0.85
+    + tr.pneumatic_click(2240.0, 2480.0, 50.0, 922, latch2_trig) * 0.80
+    + mm.breech_cycle(@/mech/latch_hz * 1.30, @/mech/latch_hz * 10.6, 0.026, 54.0, 0.58, 916, latch3_trig) * 0.72
+    + tr.pneumatic_click(2480.0, 2320.0, 16.0, 926, relay_trig) * 0.42) * @/mech/latch_mix
+
+# Crisp cockpit system relay tones (FM chirp + metallic relay click)
+sig t1_env = sq.asr_exp(0.002, max(0.015, @/ui/tone_dur_s * 0.42), tone1_gate)
+sig t2_env = sq.asr_exp(0.002, max(0.015, @/ui/tone_dur_s * 0.42), tone2_gate)
+sig t1_pitch = @/ui/tone1_hz * (1.0 + 0.14 * tone1_ramp)
+sig t2_pitch = @/ui/tone2_hz * (1.0 + 0.22 * tone2_ramp)
+sig beep1 = (os.osc(t1_pitch) * 0.65 + os.osc(t1_pitch * 1.505) * 0.30) * t1_env
+    + tr.pneumatic_click(@/ui/tone1_hz * 1.6, @/ui/tone1_hz * 1.8, 12.0, 931, tone1_trig) * 0.55
+sig beep2 = (os.osc(t2_pitch) * 0.65 + os.osc(t2_pitch * 2.005) * 0.26) * t2_env
+    + tr.pneumatic_click(@/ui/tone2_hz * 1.5, @/ui/tone2_hz * 1.7, 14.0, 932, tone2_trig) * 0.55
+
+sig ui_l = (beep1 * 0.85 + beep2 * 1.05) * @/ui/tone_mix
+sig ui_r = (beep1 * 1.05 + beep2 * 0.85) * @/ui/tone_mix
+
+housing mount_l in=(mech_l * 0.55 + servo_l * 0.25) f0=@/mech/latch_hz decay_ms=54.0 brightness=0.80 alloy=gunsteel gain=0.20
+housing mount_r in=(mech_r * 0.55 + servo_r * 0.25) f0=(@/mech/latch_hz + 12.0) decay_ms=56.0 brightness=0.80 alloy=gunsteel gain=0.20
+
+output = (servo_l + mech_l + ui_l + mount_l,
+          servo_r + mech_r + ui_r + mount_r)
+    : fx.chassis_chamber(12.5, 2900.0, @/mix/chamber_wet)
+    : fx.stereo_width(@/mix/stereo_width)
+    : par(i, 2, sb.safe_limit(1.24, 0.92))

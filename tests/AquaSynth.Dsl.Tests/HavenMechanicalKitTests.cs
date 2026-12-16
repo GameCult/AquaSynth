@@ -250,6 +250,7 @@ public sealed class HavenMechanicalKitTests
     }
 
     [Theory]
+    [InlineData("patches/haven/actuator_ui.aqua", 1.65f)]
     [InlineData("patches/haven/autocannon.aqua", 2.29f)]
     [InlineData("patches/haven/erml_laser.aqua", 1.12f)]
     [InlineData("patches/haven/flamer_jet.aqua", 2.07f)]
@@ -261,11 +262,14 @@ public sealed class HavenMechanicalKitTests
     [InlineData("patches/haven/laser_cockpit_int.aqua", 1.28f)]
     [InlineData("patches/haven/lbx_scatter.aqua", 2.35f)]
     [InlineData("patches/haven/machine_gun.aqua", 2.01f)]
+    [InlineData("patches/haven/missile_launch.aqua", 2.40f)]
+    [InlineData("patches/haven/missile_passby.aqua", 1.08f)]
     [InlineData("patches/haven/ppc_cannon.aqua", 3.28f)]
     [InlineData("patches/haven/ppc_charge.aqua", 2.27f)]
     [InlineData("patches/haven/pulse_laser.aqua", 1.50f)]
     [InlineData("patches/haven/rail_gauss.aqua", 2.95f)]
     [InlineData("patches/haven/rotary_cannon.aqua", 1.01f)]
+    [InlineData("patches/haven/shell_casing.aqua", 1.20f)]
     public void HavenMechanicalPatchesCompileAndRenderCleanStereoAudio(string relativePath, float expectedDuration)
     {
         var root = RepositoryRoot();
@@ -429,6 +433,77 @@ public sealed class HavenMechanicalKitTests
         Assert.Equal(114, seen.Count);
     }
 
+    [Fact]
+    public void HavenMissilesRocketsManifestCoversAll22CuesWithValidPatchesAndParameters()
+    {
+        VerifyHavenManifestAndSpotRender(
+            "haven_missiles_rockets.yaml",
+            22,
+            [
+                "ATM NEB1.wav",
+                "ATMNEW_Sweet.wav",
+                "IS LRM 1.wav",
+                "MRM1.wav",
+                "NEWSRM1.wav",
+                "missilefire_internal2.wav",
+                "missiles_2.wav",
+                "SW01_Weapons_Explosive_ProtonTorpedoLauncher_Torpedo_Close_VAR_0.wav",
+                "SW01_Weapons_Projectiles_GenericRocket_PassBy_VAR_01 2 0 0.wav",
+                "SW01_Weapons_Projectiles_GenericRocket_TrailLoop_VAR_01 0 0 0.wav"
+            ]);
+    }
+
+    [Fact]
+    public void HavenReloadsActuatorsUiManifestCoversAll20CuesWithValidPatchesAndParameters()
+    {
+        VerifyHavenManifestAndSpotRender(
+            "haven_reloads_actuators_ui.yaml",
+            20,
+            [
+                "CannonReload2.wav",
+                "eject.wav",
+                "lrm_srm_reload.wav",
+                "reload.wav",
+                "SC1.wav",
+                "SC5.wav",
+                "SC9.wav",
+                "turret9.wav",
+                "Utilities-Mine or System activation-05.wav",
+                "Utilities-Mine or System activation-07.wav"
+            ]);
+    }
+
+    [Fact]
+    public void HavenAllSixManifestsCover156UniqueCuesWithZeroOverlap()
+    {
+        var root = RepositoryRoot();
+        (string FileName, int ExpectedCount)[] manifests =
+        [
+            ("haven_energy_lasers.yaml", 32),
+            ("haven_ppc_flamer.yaml", 13),
+            ("haven_gauss_rail.yaml", 19),
+            ("haven_ballistics.yaml", 50),
+            ("haven_missiles_rockets.yaml", 22),
+            ("haven_reloads_actuators_ui.yaml", 20)
+        ];
+
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var total = 0;
+        foreach (var (manifest, expectedCount) in manifests)
+        {
+            var entries = ParseHavenManifest(Path.Combine(root, "patches", "haven", manifest));
+            Assert.Equal(expectedCount, entries.Count);
+            total += entries.Count;
+            foreach (var entry in entries)
+            {
+                Assert.True(seen.Add(entry.Wav), $"Duplicate Haven cue across manifests: `{entry.Wav}` in `{manifest}`");
+            }
+        }
+
+        Assert.Equal(156, total);
+        Assert.Equal(156, seen.Count);
+    }
+
     private static void VerifyHavenManifestAndSpotRender(string manifestFileName, int expectedCount, string[] spotCues)
     {
         var root = RepositoryRoot();
@@ -462,39 +537,51 @@ public sealed class HavenMechanicalKitTests
         }
 
         // Spot-render representative parameterized presets natively to verify bounded stereo output.
+        // Cache compiled Faust instances per .aqua path so multi-cue presets share one LLVM compile.
         var libDir = Path.Combine(root, "lib");
         using var compiler = new AquaSynthPatchCompiler(new AquaSynthNativeOptions(
             SampleRate: 48000,
             MaxRenderSeconds: 7.0f,
             LibrarySearchPaths: [libDir]));
 
-        foreach (var cue in spotCues)
+        var spotEntries = spotCues.Select(cue => entries.Single(e => e.Wav == cue)).ToList();
+        var maxDurationByPatch = spotEntries
+            .GroupBy(e => e.Patch, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.Max(e => e.DurationSeconds), StringComparer.OrdinalIgnoreCase);
+
+        var compiledPatches = new Dictionary<string, AquaSynthCompiledPatch>(StringComparer.OrdinalIgnoreCase);
+        try
         {
-            var entry = entries.Single(e => e.Wav == cue);
-            var patchFullPath = Path.Combine(root, entry.Patch.Replace('/', Path.DirectorySeparatorChar));
-            var script = File.ReadAllText(patchFullPath);
-            var export = FaustEmitter.Emit(parsedPatches[entry.Patch], new FaustExportOptions(
-                AquaSynthNativeCompiler.SafeFaustName(Path.GetFileNameWithoutExtension(entry.Patch)),
-                SampleRate: 48000));
-
-            if (!compiler.TryCompileSource(
-                new AquaSynthCompileIdentity(entry.Patch, cue, script),
-                export.Source,
-                entry.DurationSeconds,
-                out var compiled,
-                out var error))
+            foreach (var entry in spotEntries)
             {
-                if (IsToolchainMissing(error)) return;
-                Assert.Fail($"Native compile failed for preset `{cue}`: {error}");
-            }
+                if (!compiledPatches.TryGetValue(entry.Patch, out var compiled))
+                {
+                    var patchFullPath = Path.Combine(root, entry.Patch.Replace('/', Path.DirectorySeparatorChar));
+                    var script = File.ReadAllText(patchFullPath);
+                    var export = FaustEmitter.Emit(parsedPatches[entry.Patch], new FaustExportOptions(
+                        AquaSynthNativeCompiler.SafeFaustName(Path.GetFileNameWithoutExtension(entry.Patch)),
+                        SampleRate: 48000));
 
-            using (compiled)
-            {
+                    if (!compiler.TryCompileSource(
+                        new AquaSynthCompileIdentity(entry.Patch, entry.Patch, script),
+                        export.Source,
+                        maxDurationByPatch[entry.Patch],
+                        out compiled,
+                        out var error))
+                    {
+                        if (IsToolchainMissing(error)) return;
+                        Assert.Fail($"Native compile failed for preset `{entry.Wav}` ({entry.Patch}): {error}");
+                    }
+
+                    compiledPatches[entry.Patch] = compiled!;
+                }
+
                 var channels = compiled!.RenderChannels(entry.Params);
                 Assert.Equal(2, channels.Length);
+                var frameCount = Math.Min(channels[0].Length, (int)MathF.Ceiling(entry.DurationSeconds * 48000));
                 var peak = 0f;
                 var maxDiff = 0f;
-                for (var i = 0; i < channels[0].Length; i++)
+                for (var i = 0; i < frameCount; i++)
                 {
                     Assert.True(float.IsFinite(channels[0][i]) && float.IsFinite(channels[1][i]));
                     peak = MathF.Max(peak, MathF.Max(MathF.Abs(channels[0][i]), MathF.Abs(channels[1][i])));
@@ -502,7 +589,14 @@ public sealed class HavenMechanicalKitTests
                 }
 
                 Assert.InRange(peak, 0.15f, 0.99f);
-                Assert.True(maxDiff > 0.01f, $"Expected stereo spread for `{cue}`, got maxDiff={maxDiff}");
+                Assert.True(maxDiff > 0.01f, $"Expected stereo spread for `{entry.Wav}`, got maxDiff={maxDiff}");
+            }
+        }
+        finally
+        {
+            foreach (var compiled in compiledPatches.Values)
+            {
+                compiled.Dispose();
             }
         }
     }

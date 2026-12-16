@@ -38,7 +38,7 @@ with {
     sparks = ((abs(n1) > 0.72) * 2.4 + 0.22) * n1;
     band_hi = sparks : fi.svf.bp(fc, 1.85);
     band_arc = (os.sawtooth(132.0 + 105.0 * prog + 32.0 * n2)) : fi.svf.bp(min(0.4 * ma.SR, fc * 0.45), 2.4);
-    sig = (aa.tanh1((band_hi * 1.45 + band_arc * 1.25) * (1.05 + 0.85 * prog)) : fi.dcblockerat(18)) * env;
+    sig = (sb.safe_tanh1((band_hi * 1.45 + band_arc * 1.25) * (1.05 + 0.85 * prog)) : fi.dcblockerat(18)) * env;
 };
 
 // Sharp downward thermal cool-down turbine drop + ozone vent hiss at beam cutoff.
@@ -52,7 +52,7 @@ with {
     fm = sin(2.0 * ma.PI * ma.frac(phase * 2.03)) * 0.42;
     whine = sin(2.0 * ma.PI * phase + fm) * 0.72;
     vent = (tr.noise_s(seed) : fi.svf.bp(min(0.42 * ma.SR, freq * 1.55 + 300.0), 1.4)) * 0.85;
-    sig = (aa.tanh1((whine + vent) * 1.4) : fi.dcblockerat(18)) * a_env;
+    sig = (sb.safe_tanh1((whine + vent) * 1.4) : fi.dcblockerat(18)) * a_env;
 };
 
 // Focused swept laser waveguide core (high-energy sear without low-saw mud).
@@ -102,4 +102,47 @@ with {
     pops = ((abs(n_hiss) > 0.78) * 2.1 + 0.30) * n_hiss;
     hiss = (pops : fi.svf.bp(min(0.42 * ma.SR, hiss_hz * (1.0 + 0.16 * flut_fast)), 1.05)) * (0.70 + 0.45 * flut_fast);
     sig = (body * 1.12 + hiss * (0.52 + 0.42 * grit)) : fi.dcblockerat(18) : *(env);
+};
+
+// Solid-fuel rocket thruster plume: turbulent supersonic nozzle hiss + warm throat roar with distance sweep.
+rocket_plume(roar_hz, hiss_hz, sweep_ratio, grit, dur_s, seed, trig, gate) = sig
+with {
+    env = sq.asr_exp(0.028, max(0.08, dur_s * 0.36), gate);
+    dist = sq.exp_decay(max(0.08, dur_s * 0.45), trig);
+    pitch_scale = sweep_ratio + (1.0 - sweep_ratio) * dist;
+    n_roar = tr.noise_s(seed);
+    n_hiss = tr.noise_s(seed + 257);
+    chug_f = tr.noise_s(seed + 521) : fi.lowpass(2, 34.0);
+    chug_s = tr.noise_s(seed + 769) : fi.lowpass(2, 9.5);
+    mod = 0.80 + 0.34 * chug_f + 0.24 * chug_s;
+    r_fc = min(0.36 * ma.SR, max(58.0, roar_hz * pitch_scale * (1.0 + 0.14 * chug_s)));
+    roar = ((n_roar : fi.svf.bp(r_fc, 0.85)) * 2.4 + (n_roar : fi.svf.lp(min(0.32 * ma.SR, r_fc * 0.80), 0.95)) * 2.2)
+        * max(0.08, mod) : sb.asym_sat(1.55 + 0.95 * grit, 0.22);
+    h_fc = min(0.40 * ma.SR, max(380.0, hiss_hz * pitch_scale * (1.0 + 0.10 * chug_f)));
+    crack = ((abs(n_hiss) > 0.82) * 1.4 + 0.46) * n_hiss;
+    hiss = (crack : fi.svf.bp(h_fc, 0.92)) * (0.82 + 0.30 * chug_f)
+         + (n_hiss : fi.svf.bp(min(0.40 * ma.SR, h_fc * 1.35), 0.78)) * (0.28 + 0.24 * grit);
+    sig = (roar * 1.05 + hiss * (0.56 + 0.28 * grit)) : fi.lowpass(2, min(0.42 * ma.SR, hiss_hz * 1.9 + 1200.0)) : fi.dcblockerat(18) : *(env);
+};
+
+// Doppler missile/rocket passby: inverse-square distance swell + downward Doppler pitch shift.
+doppler_whoosh(roar_hz, whistle_hz, air_hz, dur_s, peak_frac, shift, steep, grit, seed, trig) = sig
+with {
+    d = max(0.08, dur_s);
+    u = sq.ramp_s(0.0, d, trig);
+    gate = sq.gate_s(0.0, d, trig);
+    env = sq.asr_exp(0.015, max(0.04, d * 0.16), gate);
+    delta = u - peak_frac;
+    doppler = max(0.35, min(1.85, 1.0 - shift * ma.tanh(steep * delta)));
+    swell = 1.0 / (1.0 + 18.0 * delta * delta);
+    n1 = tr.noise_s(seed);
+    n2 = tr.noise_s(seed + 181);
+    w_freq = min(0.40 * ma.SR, max(120.0, whistle_hz * doppler));
+    ph = (+(w_freq / ma.SR) : *(1.0 - trig) : ma.frac) ~ _;
+    fm = sin(2.0 * ma.PI * ma.frac(ph * 1.98)) * (0.55 + 0.95 * grit) + (n1 : fi.lowpass(2, 180.0)) * (0.9 + 1.2 * grit);
+    whistle = (sin(2.0 * ma.PI * ph + fm) + 0.35 * sin(2.0 * ma.PI * ma.frac(ph * 2.02))) * 0.38;
+    air = (n1 : fi.svf.bp(min(0.42 * ma.SR, max(250.0, air_hz * doppler)), 1.0)) * 2.35;
+    roar = (n2 : fi.svf.bp(min(0.38 * ma.SR, max(75.0, roar_hz * doppler)), 0.85)) * 2.35;
+    core = (whistle * (0.42 + 0.38 * grit) + air + roar) : sb.asym_sat(1.6 + 1.1 * grit, 0.22);
+    sig = core * (0.28 + 1.45 * swell) * env;
 };

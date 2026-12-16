@@ -202,6 +202,11 @@ entries:
     name: "yoy"
     source: "BuiltInScripts.ReferenceScripts"
     notes: "Stock reference patch exported from the in-code catalog."
+  - path: patches/haven/actuator_ui.aqua
+    family: haven
+    name: "actuator_ui"
+    source: "Haven mechanical SFX reference port"
+    notes: "Parameterized stereo turret servo actuator & cockpit mine/system activation sequence with steady gear-whine motor, hydraulic latches, relay clicks, and dual confirmation chirps."
   - path: patches/haven/autocannon.aqua
     family: haven
     name: "autocannon"
@@ -236,7 +241,7 @@ entries:
     family: haven
     name: "heavy_reload"
     source: "Haven mechanical SFX reference port"
-    notes: "Stereo 3-stage Heavy Mech Reload with timed multi-bounce strikes feeding shared receiver and bolt modal housings."
+    notes: "Parameterized stereo 3-stage Mech Reload & Eject (CannonReload2/eject/lrm_srm_reload/reload*) with staged receiver/bolt modal housings, pneumatic clicks, and rack slide."
   - path: patches/haven/laser_ams.aqua
     family: haven
     name: "laser_ams"
@@ -257,6 +262,16 @@ entries:
     name: "machine_gun"
     source: "Haven mechanical SFX reference port"
     notes: "Parameterized stereo Machine Gun & Ballistic AMS (LMG/MG/HMG, cockpit muffle, end/tail cues, point-defense AMS) with cyclic muzzle punch, bolt snap chatter, optional Gatling whir, and receiver stop clack."
+  - path: patches/haven/missile_launch.aqua
+    family: haven
+    name: "missile_launch"
+    source: "Haven mechanical SFX reference port"
+    notes: "Parameterized stereo Missile, Salvo & Torpedo Launcher (LRM/MRM/SRM/ATM/Torpedo/TrailLoop) with staggered tube pneumatic pops, solid-fuel rocket plume roar, optional torpedo sweep, and canyon tail."
+  - path: patches/haven/missile_passby.aqua
+    family: haven
+    name: "missile_passby"
+    source: "Haven mechanical SFX reference port"
+    notes: "Parameterized stereo Rocket & Missile Doppler Passby with inverse-square approach swell, downward Doppler pitch shift, supersonic air-tear, and stereo L/R pan sweep."
   - path: patches/haven/ppc_cannon.aqua
     family: haven
     name: "ppc_cannon"
@@ -282,3 +297,8 @@ entries:
     name: "rotary_cannon"
     source: "Haven mechanical SFX reference port"
     notes: "Parameterized stereo Rotary Autocannon (RAC5 burst & RAC barrel spin-up) with cyclic rotary muzzle barks, supersonic cracks, mechanical feed clatter, and multi-barrel cluster spin whir."
+  - path: patches/haven/shell_casing.aqua
+    family: haven
+    name: "shell_casing"
+    source: "Haven mechanical SFX reference port"
+    notes: "Parameterized stereo Shell Casing Drop & Multi-Bounce Clink (SC1..SC9) with brass modal housings, double-hit bounce timing, and floor hardness."

@@ -95,3 +95,44 @@ with {
     raw = (rumble + gear + air_whoosh + whine) * (1.35 + 0.65 * grit);
     sig = (min(20.0, max(-20.0, raw)) : aa.tanh1 : fi.dcblockerat(18)) * env;
 };
+
+// Brass/steel shell casing bounce exciter + high-frequency clink contact (for feeding a shared modal housing).
+casing_exciter(f0, hardness, seed, trig) = imp, contact
+with {
+    n = tr.noise_s(seed);
+    imp = sq.exp_decay(0.0010, trig) * (0.45 + 0.55 * n);
+    contact = (n : fi.svf.bp(min(0.42 * ma.SR, max(650.0, f0 * 2.8)), 1.4)) * sq.exp_decay(0.0022, trig) * (1.45 + 0.95 * hardness)
+            + (n : fi.svf.hp(min(0.42 * ma.SR, max(1200.0, f0 * 3.6)), 0.9)) * sq.exp_decay(0.0012, trig) * (0.8 + 0.6 * hardness);
+};
+
+// Brass/steel shell casing bounce impact: crisp metallic clink + hollow cylinder ring + subtle floor tap.
+casing_bounce(f0, decay_ms, hardness, seed, trig) = sig
+with {
+    n = tr.noise_s(seed);
+    imp = sq.exp_decay(0.0010, trig) * (0.45 + 0.55 * n);
+    contact = (n : fi.svf.bp(min(0.42 * ma.SR, max(650.0, f0 * 2.8)), 1.4)) * sq.exp_decay(0.0022, trig) * (1.45 + 0.95 * hardness)
+            + (n : fi.svf.hp(min(0.42 * ma.SR, max(1200.0, f0 * 3.6)), 0.9)) * sq.exp_decay(0.0012, trig) * (0.8 + 0.6 * hardness);
+    ring = imp : modal_bank(max(220.0, f0), max(18.0, decay_ms), 0.72 + 0.65 * hardness);
+    thud = sb.mech_thump(max(65.0, f0 * 0.28), max(0.008, decay_ms * 0.00025), seed + 71, trig) * (0.18 + 0.22 * (1.0 - hardness));
+    raw = (ring * (1.35 + 0.65 * hardness) + contact + thud) * 1.45;
+    sig = min(20.0, max(-20.0, raw)) : aa.tanh1;
+};
+
+// Electric turret / hydraulic servo actuator whine + gear-mesh tooth buzz + fluid hiss (steady cruise + subtle torque wobble).
+servo_whine(f_lo, f_hi, sweep_s, pulse_hz, grit, seed, trig, gate) = sig
+with {
+    env = sq.asr_exp(0.025, 0.075, gate);
+    ramp = sq.ramp_s(0.0, max(0.04, min(0.18, sweep_s * 0.22)), trig);
+    wobble = tr.noise_s(seed + 311) : fi.lowpass(2, 4.5);
+    freq = min(0.38 * ma.SR, max(60.0, f_lo + (f_hi - f_lo) * (0.45 + 0.45 * ramp + 0.14 * wobble)));
+    ph = (+(freq / ma.SR) : *(1.0 - trig) : ma.frac) ~ _;
+    teeth = sin(2.0 * ma.PI * ma.frac(ph * 2.02)) * (0.28 + 0.48 * grit);
+    motor = sin(2.0 * ma.PI * ph + teeth) * 0.52 + sin(2.0 * ma.PI * ma.frac(ph * 3.01)) * 0.24;
+    mod_ph = (+(max(2.0, pulse_hz) / ma.SR) : *(1.0 - trig) : ma.frac) ~ _;
+    chug = 0.76 + 0.24 * sin(2.0 * ma.PI * mod_ph);
+    n = tr.noise_s(seed);
+    fluid = (n : fi.svf.bp(min(0.42 * ma.SR, freq * 2.4 + 420.0), 1.35)) * (0.95 + 0.55 * grit)
+          + (n : fi.svf.lp(min(0.36 * ma.SR, freq * 1.1 + 110.0), 0.9)) * 0.85;
+    raw = (motor * chug + fluid) * (1.22 + 0.50 * grit);
+    sig = (min(20.0, max(-20.0, raw)) : aa.tanh1 : fi.dcblockerat(18)) * env;
+};
