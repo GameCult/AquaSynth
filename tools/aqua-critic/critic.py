@@ -503,16 +503,19 @@ def generate_synthetic_foils(out_dir: Path, sr: int = 48000) -> dict[str, Path]:
         chip[s0:s1] = 0.25 * sq * np.exp(-seg_t * 6.0)
     foils["foil_8bit"] = chip
 
-    # 4. Gravel footsteps (low-mid crunch bursts at walking cadence)
+    # 4. Gravel footsteps (two-part heel strike + longer granular scuff cadence)
     rng = np.random.default_rng(42)
     steps = np.zeros(n, dtype=np.float32)
-    sos = ss.butter(3, [180.0, 1800.0], btype="band", fs=sr, output="sos")
-    for onset_s in (0.08, 0.42, 0.78):
+    sos_lo = ss.butter(3, [90.0, 900.0], btype="band", fs=sr, output="sos")
+    sos_scuff = ss.butter(3, [400.0, 3200.0], btype="band", fs=sr, output="sos")
+    for onset_s in (0.08, 0.56):
         dt = np.maximum(0.0, t - onset_s)
-        mask = (t >= onset_s).astype(np.float32)
-        burst = rng.normal(0.0, 1.0, n).astype(np.float32)
-        env = mask * np.exp(-dt * 26.0) * (1.0 - np.exp(-dt * 220.0))
-        steps += ss.sosfiltfilt(sos, burst * env).astype(np.float32) * 0.45
+        heel = (t >= onset_s).astype(np.float32) * np.exp(-dt * 18.0) * (1.0 - np.exp(-dt * 120.0))
+        dt_toe = np.maximum(0.0, t - (onset_s + 0.08))
+        scuff = (t >= (onset_s + 0.08)).astype(np.float32) * np.exp(-dt_toe * 10.0) * (1.0 - np.exp(-dt_toe * 45.0))
+        grit = rng.normal(0.0, 1.0, n).astype(np.float32)
+        steps += ss.sosfiltfilt(sos_lo, grit * heel).astype(np.float32) * 0.65
+        steps += ss.sosfiltfilt(sos_scuff, grit * scuff).astype(np.float32) * 0.30
     foils["foil_footsteps"] = np.clip(steps, -0.9, 0.9)
 
     paths: dict[str, Path] = {}
