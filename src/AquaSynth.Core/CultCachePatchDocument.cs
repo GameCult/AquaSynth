@@ -198,7 +198,7 @@ public static class CultCachePatchDocumentCatalog
         new("patches/haven/pulse_laser.aqua", "haven", "pulse_laser", "Haven mechanical SFX reference port", "Stereo Pulse Laser with rhythmic gated chop train, per-pulse arc wavetable non-integer FM core, chassis FIR, titanium housing, and thermal vent sigh."),
         new("patches/haven/rail_gauss.aqua", "haven", "rail_gauss", "Haven mechanical SFX reference port", "Parameterized stereo Gauss / Magnetic Railgun (Light/Standard/Sweetener) with rail wavetable coil charge, compressed gunshot & supersonic crack, cannon blast, pm.modeFilter rail ring, barrel FIR, and canyon tail."),
         new("patches/haven/rotary_cannon.aqua", "haven", "rotary_cannon", "Haven mechanical SFX reference port", "Parameterized stereo Rotary Autocannon (RAC5 burst & RAC barrel spin-up) with cyclic rotary muzzle barks, supersonic cracks, mechanical feed clatter, and multi-barrel cluster spin whir."),
-        new("patches/haven/shell_casing.aqua", "haven", "shell_casing", "Haven mechanical SFX reference port", "Parameterized stereo Shell Casing Drop & Multi-Bounce Clink (SC1..SC9) with high-passed Hertzian clicks, cylindrical brass split-pair modal resonators, per-bounce pitch jitter, and floor hardness.")
+        new("patches/haven/shell_casing.aqua", "haven", "shell_casing", "Haven mechanical SFX reference port", "Parameterized stereo Shell Casing Drop & Multi-Bounce Clink (SC1..SC9) with geometric restitution bounce train, fixed hollow canister and split-pair brass cylinder modes, separate rim/base excitation, and damped steel deck impact.")
     ];
 
     public static readonly IReadOnlyList<CultCachePatchClaimCard> PatchClaims =

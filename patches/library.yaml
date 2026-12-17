@@ -301,4 +301,4 @@ entries:
     family: haven
     name: "shell_casing"
     source: "Haven mechanical SFX reference port"
-    notes: "Parameterized stereo Shell Casing Drop & Multi-Bounce Clink (SC1..SC9) with high-passed Hertzian clicks, cylindrical brass split-pair modal resonators, per-bounce pitch jitter, and floor hardness."
+    notes: "Parameterized stereo Shell Casing Drop & Multi-Bounce Clink (SC1..SC9) with geometric restitution bounce train, fixed hollow canister and split-pair brass cylinder modes, separate rim/base excitation, and damped steel deck impact."

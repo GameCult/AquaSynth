@@ -122,9 +122,9 @@
     "binding_rule": "Parameter binding uses field-site references such as `lpf=@/macro/brightness` and `/opgraphs/0/operators/2/level`; the field owns meaning and the parameter owns the runtime value. Avoid target-routing semantics unless a new graph authority is deliberately mapped."
   },
   "last_verified": {
-    "command": "retired (the song-snippet trial swarm launcher `tools/run-song-snippet-trial-swarm.ps1` has been removed)",
-    "result": "Three-phase song-snippet experiment across different seeded segments completed under artifacts/parity/song-snippet-swarms/20260531T014033022. Best log-mel cosine improved to 0.380805 through formant/noise scene roles, still pressure rather than close parity.",
-    "commit": "pending song-snippet phase evidence"
+    "command": "critic.py batch --manifest patches/haven/haven_reloads_actuators_ui.yaml --patch-filter shell_casing --ref-root ~/aquasynth-haven-refs; dotnet test AquaSynth.sln -c Release --filter HavenMechanicalKitTests|CultCachePatchDocumentTests|PackageBoundaryTests|PatchLibraryScriptsParseAndExportFaust; unittest -v test_critic (yggdrasil, CULTLIB_ROOT=~/aquasynth-cultlib-pin abd1a92e)",
+    "result": "cut-aqua-7b shell_casing.aqua + metal_modal.lib + haven_reloads_actuators_ui.yaml: 9/9 SC1..SC9 PASS evaluate_gate (band_cos=0.9327..0.9930, ref_cos=0.7004..0.7847, clap_p=0.9251..0.9971, clap_margin=+0.8811..+0.9952, PQ=7.51..7.70, 0 hard aqua_ear defects); focused Release suite 41/41 PASS; test_critic 10/10 OK. Unfiltered full-solution Release run on yggdrasil had 3 pre-existing env/pin failures unrelated to cut-aqua-7b (FaustLoaderPlatformTests system /usr/lib/libfaust.so, ZynReferenceParityTests uninitialized submodule, SpeechDistributedTrainingTests CultLib abd1a92e lease catalog).",
+    "commit": "8196b9c78301de366b19f3e8f9de607ff1276552"
   }
 }
 
