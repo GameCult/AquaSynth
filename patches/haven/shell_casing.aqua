@@ -10,67 +10,120 @@ lib fx = "space.lib"
 trigger t0 path=/trigger
 
 param /casing/onset_s default=0.075 min=0.005 max=0.25 step=0.005 rate=instant
-param /casing/f0_hz default=680.0 min=160.0 max=2800.0 step=10.0 rate=instant
-param /casing/decay_ms default=85.0 min=18.0 max=260.0 step=2.0 rate=instant
-param /casing/hardness default=0.65 min=0.05 max=1.00 step=0.01 rate=instant
-param /casing/bounce_span_s default=0.32 min=0.04 max=0.80 step=0.01 rate=instant
-param /casing/bounce_gain default=0.58 min=0.05 max=1.10 step=0.01 rate=instant
-param /casing/double_hit_mix default=0.25 min=0.00 max=1.10 step=0.01 rate=instant
+param /casing/f0_hz default=390.0 min=160.0 max=2800.0 step=10.0 rate=instant
+param /casing/decay_ms default=100.0 min=18.0 max=260.0 step=2.0 rate=instant
+param /casing/hardness default=0.50 min=0.05 max=1.00 step=0.01 rate=instant
+param /casing/bounce_span_s default=0.22 min=0.04 max=0.80 step=0.01 rate=instant
+param /casing/bounce_gain default=0.55 min=0.05 max=1.10 step=0.01 rate=instant
+param /casing/double_hit_mix default=0.45 min=0.00 max=1.10 step=0.01 rate=instant
 param /casing/pan default=0.06 min=-0.75 max=0.75 step=0.01 rate=instant
-param /mix/chamber_wet default=0.38 min=0.00 max=1.00 step=0.01 rate=instant
+param /casing/restitution default=0.72 min=0.40 max=0.88 step=0.01 rate=instant
+param /mix/chamber_wet default=0.25 min=0.00 max=1.00 step=0.01 rate=instant
 param /mix/stereo_width default=0.92 min=0.00 max=1.50 step=0.01 rate=instant
 
+sig rest = @/casing/restitution
+sig rest_den = max(0.05, 1.0 - pow(rest, 8.0))
+
 stage b0 at=@/casing/onset_s trig=t0
-stage b1 at=(@/casing/onset_s + 0.024) trig=t0
-stage b2 at=(@/casing/onset_s + @/casing/bounce_span_s * 0.20) trig=t0
-stage b3 at=(@/casing/onset_s + @/casing/bounce_span_s * 0.39) trig=t0
-stage b4 at=(@/casing/onset_s + @/casing/bounce_span_s * 0.58) trig=t0
-stage b5 at=(@/casing/onset_s + @/casing/bounce_span_s * 0.77) trig=t0
-stage b6 at=(@/casing/onset_s + @/casing/bounce_span_s * 0.96) trig=t0
+stage b1 at=(@/casing/onset_s + 0.021) trig=t0
+stage b2 at=(@/casing/onset_s + @/casing/bounce_span_s * (1.0 - rest) / rest_den) trig=t0
+stage b3 at=(@/casing/onset_s + @/casing/bounce_span_s * (1.0 - pow(rest, 2.0)) / rest_den) trig=t0
+stage b4 at=(@/casing/onset_s + @/casing/bounce_span_s * (1.0 - pow(rest, 3.0)) / rest_den) trig=t0
+stage b5 at=(@/casing/onset_s + @/casing/bounce_span_s * (1.0 - pow(rest, 4.0)) / rest_den) trig=t0
+stage b6 at=(@/casing/onset_s + @/casing/bounce_span_s * (1.0 - pow(rest, 5.0)) / rest_den) trig=t0
+stage b7 at=(@/casing/onset_s + @/casing/bounce_span_s * (1.0 - pow(rest, 6.0)) / rest_den) trig=t0
+stage b8 at=(@/casing/onset_s + @/casing/bounce_span_s * (1.0 - pow(rest, 7.0)) / rest_den) trig=t0
+stage b9 at=(@/casing/onset_s + @/casing/bounce_span_s) trig=t0
 
-# 7-tap weighted bounce impulse/contact train feeding shared L/R brass modal housings
-sig train_l = b0_trig
-    + b1_trig * @/casing/double_hit_mix
-    + b2_trig * (@/casing/bounce_gain * 0.65)
-    + b3_trig * (@/casing/bounce_gain * 0.45)
-    + b4_trig * (@/casing/bounce_gain * 0.30)
-    + b5_trig * (@/casing/bounce_gain * 0.20)
-    + b6_trig * (@/casing/bounce_gain * 0.13)
+sig dmix = min(1.0, @/casing/double_hit_mix)
+sig gb2 = min(1.0, @/casing/bounce_gain * 0.42 * pow(rest * 0.90, 1.0))
+sig gb3 = min(1.0, @/casing/bounce_gain * 0.42 * pow(rest * 0.90, 2.0))
+sig gb4 = min(1.0, @/casing/bounce_gain * 0.42 * pow(rest * 0.90, 3.0))
+sig gb5 = min(1.0, @/casing/bounce_gain * 0.42 * pow(rest * 0.90, 4.0))
+sig gb6 = min(1.0, @/casing/bounce_gain * 0.42 * pow(rest * 0.90, 5.0))
+sig gb7 = min(1.0, @/casing/bounce_gain * 0.42 * pow(rest * 0.90, 6.0))
+sig gb8 = min(1.0, @/casing/bounce_gain * 0.42 * pow(rest * 0.90, 7.0))
+sig gb9 = min(1.0, @/casing/bounce_gain * 0.42 * pow(rest * 0.90, 8.0))
 
-sig train_r = b0_trig
-    + b1_trig * @/casing/double_hit_mix
-    + b2_trig * (@/casing/bounce_gain * 0.62)
-    + b3_trig * (@/casing/bounce_gain * 0.48)
-    + b4_trig * (@/casing/bounce_gain * 0.28)
-    + b5_trig * (@/casing/bounce_gain * 0.22)
-    + b6_trig * (@/casing/bounce_gain * 0.14)
+# Linear-amplitude bounce trains split by cylindrical tumble: warm base hits vs crisp rim hits
+sig base_train_l = b0_trig * 0.95
+    + b1_trig * (dmix * 0.62)
+    + b2_trig * (gb2 * 0.50)
+    + b3_trig * (gb3 * 0.94)
+    + b4_trig * (gb4 * 0.44)
+    + b5_trig * (gb5 * 0.88)
+    + b6_trig * (gb6 * 0.42)
+    + b7_trig * (gb7 * 0.84)
+    + b8_trig * (gb8 * 0.48)
+    + b9_trig * (gb9 * 0.75)
 
-sig imp_l, contact_l = mm.casing_exciter(@/casing/f0_hz, @/casing/hardness, 801, train_l)
-sig imp_r, contact_r = mm.casing_exciter(@/casing/f0_hz * 1.02, @/casing/hardness, 811, train_r)
+sig base_train_r = b0_trig * 0.90
+    + b1_trig * (dmix * 0.70)
+    + b2_trig * (gb2 * 0.62)
+    + b3_trig * (gb3 * 0.82)
+    + b4_trig * (gb4 * 0.56)
+    + b5_trig * (gb5 * 0.78)
+    + b6_trig * (gb6 * 0.54)
+    + b7_trig * (gb7 * 0.74)
+    + b8_trig * (gb8 * 0.58)
+    + b9_trig * (gb9 * 0.65)
 
-# Subtle 2-4% per-bounce pitch jitter latched across the shared L/R resonators (zero extra resonator instances)
-sig any_b = (b0_trig + b1_trig + b2_trig + b3_trig + b4_trig + b5_trig + b6_trig) > 0.05
-sig jit_raw_l = select2(b1_trig > 0.5, select2(b2_trig > 0.5, select2(b3_trig > 0.5, select2(b4_trig > 0.5, select2(b5_trig > 0.5, select2(b6_trig > 0.5, 1.000, 0.968), 1.032), 0.974), 1.026), 0.964), 1.035)
-sig jit_raw_r = select2(b1_trig > 0.5, select2(b2_trig > 0.5, select2(b3_trig > 0.5, select2(b4_trig > 0.5, select2(b5_trig > 0.5, select2(b6_trig > 0.5, 1.000, 1.029), 0.971), 1.036), 0.978), 1.024), 0.967)
-sig jit_l = max(0.95, ba.latch(any_b, jit_raw_l))
-sig jit_r = max(0.95, ba.latch(any_b, jit_raw_r))
+sig rim_train_l = b0_trig * 0.46
+    + b1_trig * (dmix * 0.92)
+    + b2_trig * (gb2 * 0.96)
+    + b3_trig * (gb3 * 0.46)
+    + b4_trig * (gb4 * 0.94)
+    + b5_trig * (gb5 * 0.42)
+    + b6_trig * (gb6 * 0.90)
+    + b7_trig * (gb7 * 0.38)
+    + b8_trig * (gb8 * 0.85)
+    + b9_trig * (gb9 * 0.54)
 
-# Ultra-short high-passed 0.5-1.5 ms Hertzian floor contact clicks (zero <950 Hz bongo membrane thump)
-sig click_dur = 0.0005 + (1.0 - @/casing/hardness) * 0.0009
-sig click_l = (tr.noise_s(872) : fi.highpass(2, 950.0) : fi.svf.bp(min(0.42 * ma.SR, 2400.0 + 1800.0 * @/casing/hardness), 1.15)) * sq.exp_decay(click_dur, train_l) * (0.65 + 0.55 * @/casing/hardness)
-sig click_r = (tr.noise_s(882) : fi.highpass(2, 950.0) : fi.svf.bp(min(0.42 * ma.SR, 2550.0 + 1800.0 * @/casing/hardness), 1.15)) * sq.exp_decay(click_dur, train_r) * (0.65 + 0.55 * @/casing/hardness)
+sig rim_train_r = b0_trig * 0.54
+    + b1_trig * (dmix * 0.86)
+    + b2_trig * (gb2 * 0.84)
+    + b3_trig * (gb3 * 0.58)
+    + b4_trig * (gb4 * 0.82)
+    + b5_trig * (gb5 * 0.54)
+    + b6_trig * (gb6 * 0.78)
+    + b7_trig * (gb7 * 0.50)
+    + b8_trig * (gb8 * 0.74)
+    + b9_trig * (gb9 * 0.62)
 
-# Shared L/R stiff cylindrical brass shell modal banks (1850..7420 Hz scaled, split pairs, high Q)
-sig shell_l = mm.brass_shell_bank(@/casing/f0_hz * jit_l, @/casing/decay_ms, @/casing/hardness, imp_l) * (1.85 + 0.75 * @/casing/hardness)
-sig shell_r = mm.brass_shell_bank(@/casing/f0_hz * 1.007 * jit_r, @/casing/decay_ms * 1.02, @/casing/hardness, imp_r) * (1.85 + 0.75 * @/casing/hardness)
+# Separate warm base lowpass and crisp rim bandpass exciters feeding fixed brass cylinder modes
+sig base_dur = 0.0018 + (1.0 - @/casing/hardness) * 0.0018
+sig rim_dur = 0.0008 + (1.0 - @/casing/hardness) * 0.0008
+sig base_ex_l = (tr.noise_s(801) * sq.exp_decay(base_dur, base_train_l)) : fi.svf.lp(min(0.42 * ma.SR, max(240.0, @/casing/f0_hz * 0.95 + 180.0)), 0.85)
+sig base_ex_r = (tr.noise_s(811) * sq.exp_decay(base_dur, base_train_r)) : fi.svf.lp(min(0.42 * ma.SR, max(255.0, @/casing/f0_hz * 1.00 + 195.0)), 0.85)
+sig rim_ex_l = (tr.noise_s(821) * sq.exp_decay(rim_dur, rim_train_l)) : fi.svf.bp(min(0.42 * ma.SR, max(480.0, @/casing/f0_hz * 1.65 + 520.0 * @/casing/hardness)), 1.15)
+sig rim_ex_r = (tr.noise_s(831) * sq.exp_decay(rim_dur, rim_train_r)) : fi.svf.bp(min(0.42 * ma.SR, max(510.0, @/casing/f0_hz * 1.72 + 560.0 * @/casing/hardness)), 1.15)
 
-sig body_l = sb.safe_tanh1((shell_l + contact_l * 0.85 + click_l * 1.15) * 1.45) : fi.highpass(2, 950.0)
-sig body_r = sb.safe_tanh1((shell_r + contact_r * 0.85 + click_r * 1.15) * 1.45) : fi.highpass(2, 950.0)
+sig shell_l = mm.brass_shell_bank(@/casing/f0_hz, @/casing/decay_ms, @/casing/hardness, base_ex_l * 1.45 + rim_ex_l * (0.55 + 0.55 * @/casing/hardness)) * (1.20 + 0.45 * @/casing/hardness)
+sig shell_r = mm.brass_shell_bank(@/casing/f0_hz * 1.008, @/casing/decay_ms * 1.02, @/casing/hardness, base_ex_r * 1.45 + rim_ex_r * (0.55 + 0.55 * @/casing/hardness)) * (1.20 + 0.45 * @/casing/hardness)
+
+# Heavy damped metal deck impact: post-scaled b0/b1 sb.mech_thump + smoothed sq.exp_decay into fi.svf.bp deck plates
+sig deck_hz = max(72.0, min(120.0, @/casing/f0_hz * 0.23))
+sig thump_b0 = sb.mech_thump(deck_hz, 0.022, 841, b0_trig)
+sig thump_b1 = sb.mech_thump(deck_hz * 0.94, 0.020, 847, b1_trig) * dmix
+sig deck_train_l = b0_trig + b1_trig * dmix + (b2_trig * gb2 + b3_trig * gb3 + b4_trig * gb4 + b5_trig * gb5 + b6_trig * gb6 + b7_trig * gb7 + b8_trig * gb8 + b9_trig * gb9) * 0.40
+sig deck_train_r = b0_trig * 0.96 + b1_trig * (dmix * 1.04) + (b2_trig * gb2 * 0.95 + b3_trig * gb3 * 1.05 + b4_trig * gb4 * 0.94 + b5_trig * gb5 * 1.04 + b6_trig * gb6 * 0.95 + b7_trig * gb7 * 1.03 + b8_trig * gb8 * 0.96 + b9_trig * gb9 * 1.02) * 0.40
+
+sig deck_imp_l = (sq.exp_decay(0.008, deck_train_l) : si.smooth(ba.tau2pole(0.0018))) + tr.noise_s(851) * sq.exp_decay(0.007, deck_train_l) * 0.55
+sig deck_imp_r = (sq.exp_decay(0.008, deck_train_r) : si.smooth(ba.tau2pole(0.0018))) + tr.noise_s(861) * sq.exp_decay(0.007, deck_train_r) * 0.55
+sig deck_plate_l = (deck_imp_l : fi.svf.bp(116.0, 1.55) * 1.45) + (deck_imp_l : fi.svf.bp(195.0, 1.85) * 1.65) + (deck_imp_l : fi.svf.bp(295.0, 2.05) * 1.00)
+sig deck_plate_r = (deck_imp_r : fi.svf.bp(122.0, 1.55) * 1.45) + (deck_imp_r : fi.svf.bp(204.0, 1.85) * 1.65) + (deck_imp_r : fi.svf.bp(308.0, 2.05) * 1.00)
+
+sig deck_l = (thump_b0 * 0.22 + thump_b1 * 0.19) + deck_plate_l * 1.05
+sig deck_r = (thump_b0 * 0.20 + thump_b1 * 0.21) + deck_plate_r * 1.05
+
+sig top_cut = min(0.42 * ma.SR, 1550.0 + 1850.0 * @/casing/hardness)
+sig body_l = sb.safe_tanh1((deck_l * 0.92 + shell_l * 0.78 + rim_ex_l * 0.10) * 1.24) : fi.highpass(1, 52.0) : fi.lowpass(2, top_cut)
+sig body_r = sb.safe_tanh1((deck_r * 0.92 + shell_r * 0.78 + rim_ex_r * 0.10) * 1.24) : fi.highpass(1, 52.0) : fi.lowpass(2, top_cut)
 
 sig pan_l = 1.0 - max(0.0, @/casing/pan) * 0.45
 sig pan_r = 1.0 + min(0.0, @/casing/pan) * 0.45
 
 output = (body_l * pan_l, body_r * pan_r)
-    : fx.chassis_chamber(6.5, 3400.0, @/mix/chamber_wet * 0.45)
+    : fx.chassis_chamber(6.5, 1300.0, @/mix/chamber_wet * 0.26)
     : fx.stereo_width(@/mix/stereo_width * 0.75)
-    : par(i, 2, sb.safe_limit(1.28, 0.92))
+    : par(i, 2, sb.safe_limit(1.22, 0.92))
