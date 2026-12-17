@@ -12,13 +12,14 @@ families:
     target:
       - "heavy metal or brass shell casing dropping, clanking, and bouncing on a hard floor"
       - "spent brass cartridge casing rattling and clinking on metal or concrete"
+      - "short heavy metallic thump and bounce"
+      - "low pitched dull metallic impact and hollow brass canister drop"
     foils:
       - "wooden xylophone or marimba mallet melody"
       - "bongo or hand drum percussion solo"
       - "8-bit chiptune retro video game synth"
       - "human footsteps walking on gravel or floor"
-      - "pure electronic sine wave test beep"
-      - "heavy artillery cannon explosion blast"
+      - "continuous pure electronic sine wave test tone"
       - "sci-fi laser beam zap"
 
   erml_laser:

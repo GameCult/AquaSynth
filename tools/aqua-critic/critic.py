@@ -45,6 +45,10 @@ CLAP_MODEL_ID = "laion/larger_clap_general"
 CLAP_SAMPLE_RATE = 48000
 JTFS_SAMPLE_RATE = 16000
 JTFS_LENGTH = 32768
+MIN_AUDIO_SAMPLES = 16
+SILENT_PEAK_THRESHOLD = 1e-4
+JTFS_BANDMATCHED_COSINE_MIN = 0.70
+CLAP_REF_AUDIO_COSINE_MIN = 0.70
 HARD_DEFECT_DETECTORS = ("clipping_true_peak", "click_step_dc", "abrupt_end")
 
 _JTFS_MODEL: Any = None
@@ -79,9 +83,13 @@ def resolve_prompt_family(
     patch_path: str | None = None,
 ) -> tuple[str, dict[str, list[str]]]:
     families = prompts_data["families"]
-    if family and family in families:
-        entry = families[family]
-        return family, {"target": list(entry["target"]), "foils": list(entry["foils"])}
+    if family is not None:
+        if family in families:
+            entry = families[family]
+            return family, {"target": list(entry["target"]), "foils": list(entry["foils"])}
+        raise ValueError(
+            f"Unknown prompt family '{family}'. Known families: {sorted(families)}"
+        )
 
     if patch_path:
         stem = Path(patch_path).stem
@@ -91,12 +99,14 @@ def resolve_prompt_family(
         for fname, entry in families.items():
             if stem in entry.get("patch_aliases", []):
                 return fname, {"target": list(entry["target"]), "foils": list(entry["foils"])}
+        raise ValueError(
+            f"Could not resolve prompt family for patch '{patch_path}' (stem '{stem}'); "
+            f"pass --family explicitly. Known families: {sorted(families)}"
+        )
 
-    if family:
-        raise KeyError(f"Unknown prompt family '{family}'")
-    first_name = next(iter(families))
-    entry = families[first_name]
-    return first_name, {"target": list(entry["target"]), "foils": list(entry["foils"])}
+    raise ValueError(
+        f"Prompt family is required when --patch is omitted; pass --family. Known families: {sorted(families)}"
+    )
 
 
 def load_audio(path: str | Path) -> tuple[np.ndarray, int]:
@@ -318,20 +328,82 @@ def compute_aqua_ear_facts(path: str | Path) -> dict[str, Any]:
     }
 
 
+def _finite_float(val: Any) -> float | None:
+    if val is None or isinstance(val, bool):
+        return None
+    try:
+        fval = float(val)
+    except (TypeError, ValueError):
+        return None
+    return fval if math.isfinite(fval) else None
+
+
+def _validate_audio_buffer(mono: np.ndarray, role: str) -> list[str]:
+    n = int(len(mono))
+    if n == 0:
+        return [f"audio_empty:{role}"]
+    if n < MIN_AUDIO_SAMPLES:
+        return [f"audio_too_short:{role}:{n}<{MIN_AUDIO_SAMPLES}"]
+    if not bool(np.all(np.isfinite(mono))):
+        return [f"audio_nonfinite:{role}"]
+    peak = float(np.max(np.abs(mono)))
+    if peak < SILENT_PEAK_THRESHOLD:
+        return [f"audio_silent:{role}:peak={peak:.2e}<{SILENT_PEAK_THRESHOLD:.0e}"]
+    return []
+
+
 def evaluate_gate(result: dict[str, Any]) -> dict[str, Any]:
     reasons: list[str] = []
+    for err in result.get("audio_errors") or []:
+        reasons.append(str(err))
+
+    has_ref = result.get("ref") is not None
+    jtfs = result.get("jtfs")
+    if jtfs is not None:
+        band_cos = _finite_float(jtfs.get("jtfs_bandmatched_cosine"))
+        if band_cos is None:
+            reasons.append("jtfs_nonfinite:jtfs_bandmatched_cosine")
+        elif band_cos < JTFS_BANDMATCHED_COSINE_MIN:
+            reasons.append(
+                f"jtfs_bandmatched_cosine:{band_cos:.4f}<{JTFS_BANDMATCHED_COSINE_MIN:.2f}"
+            )
+    elif has_ref and not reasons:
+        reasons.append("jtfs_missing_with_ref")
+
     clap = result.get("clap")
     if clap is not None:
-        if not clap["clap_top_is_target"]:
-            reasons.append(f"clap_foil_win:{clap['clap_top_label']}")
-        if clap["clap_margin"] <= 0.0:
-            reasons.append(f"clap_nonpositive_margin:{clap['clap_margin']:+.4f}")
+        margin = _finite_float(clap.get("clap_margin"))
+        target_prob = _finite_float(clap.get("clap_target_prob"))
+        if margin is None or target_prob is None:
+            reasons.append("clap_nonfinite")
+        else:
+            if not clap.get("clap_top_is_target"):
+                reasons.append(f"clap_foil_win:{clap.get('clap_top_label', '')}")
+            if margin <= 0.0:
+                reasons.append(f"clap_nonpositive_margin:{margin:+.4f}")
+        if has_ref or clap.get("clap_ref_audio_cosine") is not None:
+            ref_cos = _finite_float(clap.get("clap_ref_audio_cosine"))
+            if ref_cos is None:
+                reasons.append("clap_ref_audio_cosine_missing_or_nonfinite")
+            elif ref_cos < CLAP_REF_AUDIO_COSINE_MIN:
+                reasons.append(
+                    f"clap_ref_audio_cosine:{ref_cos:.4f}<{CLAP_REF_AUDIO_COSINE_MIN:.2f}"
+                )
 
     ear = result.get("aqua_ear_cand") or {}
+    info = ear.get("info") or {}
+    peak_dbfs = info.get("sample_peak_dbfs")
+    if peak_dbfs is not None:
+        p_val = _finite_float(peak_dbfs)
+        if p_val is None or p_val < -80.0:
+            reasons.append(f"aqua_ear_silent_or_nonfinite_peak:{peak_dbfs}")
     dets = ear.get("detectors") or {}
     for name in HARD_DEFECT_DETECTORS:
         if dets.get(name, {}).get("fired"):
             reasons.append(f"aqua_ear:{name}")
+
+    if not result.get("audio_errors") and jtfs is None and clap is None and not ear:
+        reasons.append("no_metrics_evaluated")
 
     return {"passed": len(reasons) == 0, "reasons": reasons}
 
@@ -358,11 +430,29 @@ def evaluate_pair(
 
     cand_audio, cand_sr = load_audio(cand_p)
     cand_mono = to_mono(cand_audio)
+    audio_errors = _validate_audio_buffer(cand_mono, "cand")
+
     ref_mono: np.ndarray | None = None
     ref_sr: int | None = None
     if ref_p is not None:
         ref_audio, ref_sr = load_audio(ref_p)
         ref_mono = to_mono(ref_audio)
+        audio_errors.extend(_validate_audio_buffer(ref_mono, "ref"))
+
+    if audio_errors:
+        result: dict[str, Any] = {
+            "cand": str(cand_p),
+            "ref": str(ref_p) if ref_p is not None else None,
+            "family": resolved_family,
+            "audio_errors": audio_errors,
+            "jtfs": None,
+            "clap": None,
+            "audiobox": None,
+            "aqua_ear_cand": None,
+            "aqua_ear_ref": None,
+        }
+        result["gate"] = evaluate_gate(result)
+        return result
 
     jtfs_metrics = (
         compute_jtfs_metrics(cand_mono, cand_sr, ref_mono, ref_sr)
@@ -378,10 +468,11 @@ def evaluate_pair(
     ear_cand = compute_aqua_ear_facts(cand_p)
     ear_ref = compute_aqua_ear_facts(ref_p) if ref_p is not None else None
 
-    result: dict[str, Any] = {
+    result = {
         "cand": str(cand_p),
         "ref": str(ref_p) if ref_p is not None else None,
         "family": resolved_family,
+        "audio_errors": [],
         "jtfs": jtfs_metrics,
         "clap": clap_metrics,
         "audiobox": audiobox_metrics,
@@ -446,6 +537,11 @@ def render_manifest_entry(
     return out_wav
 
 
+def _fmt_float(val: Any, spec: str) -> str:
+    fval = _finite_float(val)
+    return "nan" if fval is None else format(fval, spec)
+
+
 def _format_summary_row(label: str, res: dict[str, Any]) -> str:
     jtfs = res.get("jtfs") or {}
     clap = res.get("clap") or {}
@@ -457,12 +553,12 @@ def _format_summary_row(label: str, res: dict[str, Any]) -> str:
     return (
         f"{label:<28} "
         f"gate={gate:<4} "
-        f"jtfs_cos={jtfs.get('jtfs_cosine', float('nan')):.3f} "
-        f"band_cos={jtfs.get('jtfs_bandmatched_cosine', float('nan')):.3f} "
-        f"clap_p={clap.get('clap_target_prob', float('nan')):.3f} "
-        f"margin={clap.get('clap_margin', float('nan')):+.3f} "
-        f"ref_cos={clap.get('clap_ref_audio_cosine') or float('nan'):.3f} "
-        f"PQ={ab.get('PQ', float('nan')):.2f}(ref:{ab_ref.get('PQ', float('nan')):.2f}) "
+        f"jtfs_cos={_fmt_float(jtfs.get('jtfs_cosine'), '.3f')} "
+        f"band_cos={_fmt_float(jtfs.get('jtfs_bandmatched_cosine'), '.3f')} "
+        f"clap_p={_fmt_float(clap.get('clap_target_prob'), '.3f')} "
+        f"margin={_fmt_float(clap.get('clap_margin'), '+.3f')} "
+        f"ref_cos={_fmt_float(clap.get('clap_ref_audio_cosine'), '.3f')} "
+        f"PQ={_fmt_float(ab.get('PQ'), '.2f')}(ref:{_fmt_float(ab_ref.get('PQ'), '.2f')}) "
         f"top={clap.get('clap_top_label', '')[:28]:<28} "
         f"ear=[{fired}]"
     )
@@ -567,7 +663,10 @@ def run_batch(args: argparse.Namespace) -> int:
 
     out_dir.mkdir(parents=True, exist_ok=True)
     out_json = out_dir / "batch.json"
-    out_json.write_text(json.dumps({"manifest": str(manifest_path), "results": results}, indent=2), encoding="utf-8")
+    out_json.write_text(
+        json.dumps({"manifest": str(manifest_path), "results": results}, indent=2, allow_nan=False),
+        encoding="utf-8",
+    )
     print(f"Wrote {len(results)} cue evaluations to {out_json}")
     return 0
 
@@ -603,6 +702,7 @@ def run_calibrate(args: argparse.Namespace) -> int:
     ]
 
     ref_results = []
+    cross_results = []
     cand_results = []
     spot_results = []
     foil_results = []
@@ -614,6 +714,15 @@ def run_calibrate(args: argparse.Namespace) -> int:
         res["wav"] = e["wav"]
         ref_results.append(res)
         print(_format_summary_row(f"REF:{e['wav']}", res))
+
+    print("\n=== Haven Reference SC2..SC9 vs SC1.wav (cross-cue) ===")
+    sc1_ref = ref_root / "SC1.wav"
+    for e in sc_entries[1:]:
+        ref_wav = ref_root / e["wav"]
+        res = evaluate_pair(ref_wav, sc1_ref, family="shell_casing", prompts_data=prompts, use_ml=not args.no_ml)
+        res["wav"] = e["wav"]
+        cross_results.append(res)
+        print(_format_summary_row(f"XREF:{e['wav']}", res))
 
     print("\n=== Rendered 59aa45d shell_casing.aqua SC1..SC9 vs Haven Refs ===")
     for e in sc_entries:
@@ -668,13 +777,14 @@ def run_calibrate(args: argparse.Namespace) -> int:
 
     payload = {
         "haven_refs_sc": ref_results,
+        "haven_refs_cross_sc1": cross_results,
         "baseline_59aa45d_sc": cand_results,
         "spot_patches": spot_results,
         "synthetic_foils": foil_results,
     }
     out_dir.mkdir(parents=True, exist_ok=True)
     out_json = out_dir / "calibration.json"
-    out_json.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    out_json.write_text(json.dumps(payload, indent=2, allow_nan=False), encoding="utf-8")
     print(f"\nSaved full calibration report to {out_json}")
     return 0
 
@@ -730,9 +840,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.out:
             out_p = Path(args.out)
             out_p.parent.mkdir(parents=True, exist_ok=True)
-            out_p.write_text(json.dumps(res, indent=2), encoding="utf-8")
+            out_p.write_text(json.dumps(res, indent=2, allow_nan=False), encoding="utf-8")
         else:
-            print(json.dumps(res, indent=2))
+            print(json.dumps(res, indent=2, allow_nan=False))
         return 0
     if args.cmd == "batch":
         return run_batch(args)

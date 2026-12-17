@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 import tempfile
@@ -69,6 +70,122 @@ class CriticTests(unittest.TestCase):
 
         fam, _ = critic.resolve_prompt_family(data, patch_path="patches/haven/rail_gauss.aqua")
         self.assertEqual(fam, "heavy_gauss")
+
+    def test_resolve_prompt_family_fails_closed(self) -> None:
+        data = critic.load_prompts()
+        with self.assertRaises(ValueError):
+            critic.resolve_prompt_family(data, family=None, patch_path=None)
+        with self.assertRaises(ValueError):
+            critic.resolve_prompt_family(data, family=None, patch_path="patches/custom/unmapped_laser.aqua")
+        with self.assertRaises(ValueError):
+            critic.resolve_prompt_family(data, family="nonexistent_family", patch_path="patches/haven/shell_casing.aqua")
+
+    def test_format_summary_row_zero_ref_cos(self) -> None:
+        base_res = {
+            "jtfs": {"jtfs_cosine": 0.0, "jtfs_bandmatched_cosine": 0.85},
+            "clap": {
+                "clap_target_prob": 0.8,
+                "clap_margin": 0.6,
+                "clap_top_label": "target",
+                "clap_top_is_target": True,
+                "clap_ref_audio_cosine": 0.0,
+            },
+            "audiobox": {"cand": {"PQ": 7.0}, "ref": {"PQ": 6.5}},
+            "aqua_ear_cand": {"fired_detectors": []},
+            "gate": {"passed": False, "reasons": ["clap_ref_audio_cosine:0.0000<0.70"]},
+        }
+        row = critic._format_summary_row("zero_cos", base_res)
+        self.assertIn("ref_cos=0.000", row)
+        self.assertNotIn("ref_cos=nan", row)
+        self.assertIn("jtfs_cos=0.000", row)
+
+        none_res = dict(base_res, clap={**base_res["clap"], "clap_ref_audio_cosine": None})
+        row_none = critic._format_summary_row("none_cos", none_res)
+        self.assertIn("ref_cos=nan", row_none)
+
+    def test_evaluate_gate_requires_jtfs_clap_ref_cosine_and_antifoil(self) -> None:
+        clean_ear = {"info": {"sample_peak_dbfs": -6.0}, "detectors": {}}
+        good = {
+            "ref": "SC1.wav",
+            "audio_errors": [],
+            "jtfs": {"jtfs_bandmatched_cosine": 0.85},
+            "clap": {
+                "clap_target_prob": 0.82,
+                "clap_margin": 0.64,
+                "clap_top_label": "spent brass cartridge casing",
+                "clap_top_is_target": True,
+                "clap_ref_audio_cosine": 0.80,
+            },
+            "aqua_ear_cand": clean_ear,
+        }
+        self.assertTrue(critic.evaluate_gate(good)["passed"])
+
+        low_jtfs = {**good, "jtfs": {"jtfs_bandmatched_cosine": 0.25}}
+        g_jtfs = critic.evaluate_gate(low_jtfs)
+        self.assertFalse(g_jtfs["passed"])
+        self.assertTrue(any("jtfs_bandmatched_cosine" in r for r in g_jtfs["reasons"]))
+
+        low_ref_cos = {**good, "clap": {**good["clap"], "clap_ref_audio_cosine": 0.35}}
+        g_ref = critic.evaluate_gate(low_ref_cos)
+        self.assertFalse(g_ref["passed"])
+        self.assertTrue(any("clap_ref_audio_cosine" in r for r in g_ref["reasons"]))
+
+        foil_win = {
+            **good,
+            "clap": {
+                **good["clap"],
+                "clap_top_is_target": False,
+                "clap_top_label": "wooden xylophone",
+                "clap_margin": -0.5,
+            },
+        }
+        g_foil = critic.evaluate_gate(foil_win)
+        self.assertFalse(g_foil["passed"])
+        self.assertTrue(any("clap_foil_win" in r for r in g_foil["reasons"]))
+
+    def test_fail_closed_on_nonfinite_silent_and_short_wavs(self) -> None:
+        prompts = critic.load_prompts()
+        with tempfile.TemporaryDirectory() as td:
+            td_p = Path(td)
+            ref_p = _write_wav(td_p / "ref.wav", _metallic_shell_clink())
+            nan_buf = _metallic_shell_clink()
+            nan_buf[100] = np.nan
+            inf_buf = _metallic_shell_clink()
+            inf_buf[100] = np.inf
+            cases = {
+                "nan": _write_wav(td_p / "nan.wav", nan_buf),
+                "inf": _write_wav(td_p / "inf.wav", inf_buf),
+                "zero_1s": _write_wav(td_p / "zero_1s.wav", np.zeros(48000, dtype=np.float32)),
+                "near_silent": _write_wav(td_p / "near_silent.wav", np.full(48000, 1e-5, dtype=np.float32)),
+                "short_10": _write_wav(td_p / "short_10.wav", np.full(10, 0.2, dtype=np.float32)),
+                "empty_0": _write_wav(td_p / "empty_0.wav", np.zeros(0, dtype=np.float32)),
+            }
+            for name, p in cases.items():
+                res = critic.evaluate_pair(
+                    p, ref_p, family="shell_casing", prompts_data=prompts, use_ml=False
+                )
+                self.assertFalse(res["gate"]["passed"], f"{name} must fail gate")
+                self.assertTrue(res["gate"]["reasons"], f"{name} must report failure reason")
+                serialized = json.dumps(res, allow_nan=False)
+                self.assertNotIn("NaN", serialized)
+
+        nan_gate = critic.evaluate_gate(
+            {
+                "ref": "SC1.wav",
+                "jtfs": {"jtfs_bandmatched_cosine": float("nan")},
+                "clap": {
+                    "clap_target_prob": float("nan"),
+                    "clap_margin": float("nan"),
+                    "clap_top_is_target": True,
+                    "clap_ref_audio_cosine": float("nan"),
+                },
+                "aqua_ear_cand": {"info": {"sample_peak_dbfs": -100.0}, "detectors": {}},
+            }
+        )
+        self.assertFalse(nan_gate["passed"])
+        self.assertTrue(any("jtfs_nonfinite" in r for r in nan_gate["reasons"]))
+        self.assertTrue(any("clap_nonfinite" in r for r in nan_gate["reasons"]))
+        self.assertTrue(any("aqua_ear_silent" in r for r in nan_gate["reasons"]))
 
     def test_jtfs_self_zero_gain_invariance_and_ordering(self) -> None:
         sr = 48000
@@ -167,6 +284,7 @@ class CriticTests(unittest.TestCase):
             self.assertIsNotNone(clink_res["audiobox"])
             self.assertIn("PQ", clink_res["audiobox"]["cand"])
             self.assertAlmostEqual(clink_res["clap"]["clap_ref_audio_cosine"], 1.0, places=4)
+            self.assertAlmostEqual(clink_res["jtfs"]["jtfs_bandmatched_cosine"], 1.0, places=4)
 
             rejected_or_lower = 0
             for name, fp in foils.items():
@@ -174,9 +292,10 @@ class CriticTests(unittest.TestCase):
                     fp, ping_p, family="shell_casing", prompts_data=prompts, use_ml=True
                 )
                 self.assertIn("clap_margin", f_res["clap"])
+                self.assertFalse(f_res["gate"]["passed"], f"Expected foil {name} to fail gate")
                 if not f_res["clap"]["clap_top_is_target"]:
                     rejected_or_lower += 1
-            self.assertGreaterEqual(rejected_or_lower, 3, "Expected CLAP to reject >=3 of 4 synthetic non-metallic foils")
+            self.assertEqual(rejected_or_lower, 4, "Expected CLAP to reject all 4 synthetic non-metallic foils")
 
 
 if __name__ == "__main__":
