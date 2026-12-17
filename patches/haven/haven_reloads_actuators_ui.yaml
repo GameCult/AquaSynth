@@ -197,135 +197,135 @@ entries:
     duration_s: 1.19
     params:
       /casing/onset_s: 0.070
-      /casing/f0_hz: 290.0
-      /casing/decay_ms: 80.0
-      /casing/hardness: 0.16
-      /casing/bounce_span_s: 0.18
-      /casing/bounce_gain: 0.20
+      /casing/f0_hz: 220.0
+      /casing/decay_ms: 95.0
+      /casing/hardness: 0.14
+      /casing/bounce_span_s: 0.40
+      /casing/bounce_gain: 0.40
       /casing/double_hit_mix: 0.35
       /casing/pan: 0.08
-      /casing/restitution: 0.68
-      /mix/chamber_wet: 0.62
+      /casing/restitution: 0.89
+      /mix/chamber_wet: 0.48
       /mix/stereo_width: 0.92
   - wav: "SC2.wav"
     patch: "patches/haven/shell_casing.aqua"
     duration_s: 1.22
     params:
       /casing/onset_s: 0.058
-      /casing/f0_hz: 310.0
-      /casing/decay_ms: 80.0
-      /casing/hardness: 0.16
-      /casing/bounce_span_s: 0.14
-      /casing/bounce_gain: 0.35
+      /casing/f0_hz: 220.0
+      /casing/decay_ms: 95.0
+      /casing/hardness: 0.14
+      /casing/bounce_span_s: 0.44
+      /casing/bounce_gain: 0.42
       /casing/double_hit_mix: 0.40
       /casing/pan: -0.10
-      /casing/restitution: 0.72
+      /casing/restitution: 0.90
       /mix/chamber_wet: 0.38
       /mix/stereo_width: 0.94
   - wav: "SC3.wav"
     patch: "patches/haven/shell_casing.aqua"
     duration_s: 1.45
     params:
-      /casing/onset_s: 0.068
-      /casing/f0_hz: 340.0
-      /casing/decay_ms: 110.0
-      /casing/hardness: 0.68
-      /casing/bounce_span_s: 0.14
-      /casing/bounce_gain: 0.35
-      /casing/double_hit_mix: 0.55
+      /casing/onset_s: 0.060
+      /casing/f0_hz: 155.0
+      /casing/decay_ms: 105.0
+      /casing/hardness: 0.14
+      /casing/bounce_span_s: 0.58
+      /casing/bounce_gain: 0.20
+      /casing/double_hit_mix: 0.70
       /casing/pan: 0.12
-      /casing/restitution: 0.84
-      /mix/chamber_wet: 0.85
+      /casing/restitution: 0.96
+      /mix/chamber_wet: 0.90
       /mix/stereo_width: 0.96
   - wav: "SC4.wav"
     patch: "patches/haven/shell_casing.aqua"
     duration_s: 0.88
     params:
-      /casing/onset_s: 0.112
-      /casing/f0_hz: 410.0
-      /casing/decay_ms: 85.0
-      /casing/hardness: 0.52
-      /casing/bounce_span_s: 0.15
-      /casing/bounce_gain: 0.44
+      /casing/onset_s: 0.105
+      /casing/f0_hz: 250.0
+      /casing/decay_ms: 90.0
+      /casing/hardness: 0.24
+      /casing/bounce_span_s: 0.28
+      /casing/bounce_gain: 0.40
       /casing/double_hit_mix: 0.25
       /casing/pan: -0.14
-      /casing/restitution: 0.68
-      /mix/chamber_wet: 0.24
+      /casing/restitution: 0.85
+      /mix/chamber_wet: 0.28
       /mix/stereo_width: 0.90
   - wav: "SC5.wav"
     patch: "patches/haven/shell_casing.aqua"
     duration_s: 0.76
     params:
-      /casing/onset_s: 0.098
-      /casing/f0_hz: 440.0
-      /casing/decay_ms: 76.0
-      /casing/hardness: 0.54
-      /casing/bounce_span_s: 0.15
-      /casing/bounce_gain: 0.52
-      /casing/double_hit_mix: 0.86
+      /casing/onset_s: 0.095
+      /casing/f0_hz: 250.0
+      /casing/decay_ms: 80.0
+      /casing/hardness: 0.24
+      /casing/bounce_span_s: 0.26
+      /casing/bounce_gain: 0.45
+      /casing/double_hit_mix: 0.85
       /casing/pan: 0.16
-      /casing/restitution: 0.70
-      /mix/chamber_wet: 0.22
+      /casing/restitution: 0.85
+      /mix/chamber_wet: 0.26
       /mix/stereo_width: 0.92
   - wav: "SC6.wav"
     patch: "patches/haven/shell_casing.aqua"
     duration_s: 2.10
     params:
-      /casing/onset_s: 0.088
-      /casing/f0_hz: 320.0
-      /casing/decay_ms: 95.0
-      /casing/hardness: 0.88
-      /casing/bounce_span_s: 0.14
-      /casing/bounce_gain: 0.68
-      /casing/double_hit_mix: 1.05
+      /casing/onset_s: 0.085
+      /casing/f0_hz: 160.0
+      /casing/decay_ms: 130.0
+      /casing/hardness: 0.10
+      /casing/bounce_span_s: 0.62
+      /casing/bounce_gain: 0.16
+      /casing/double_hit_mix: 1.00
       /casing/pan: -0.08
-      /casing/restitution: 0.84
+      /casing/restitution: 0.96
       /mix/chamber_wet: 1.00
       /mix/stereo_width: 0.96
   - wav: "SC7.wav"
     patch: "patches/haven/shell_casing.aqua"
     duration_s: 0.93
     params:
-      /casing/onset_s: 0.096
-      /casing/f0_hz: 430.0
-      /casing/decay_ms: 92.0
-      /casing/hardness: 0.54
-      /casing/bounce_span_s: 0.22
-      /casing/bounce_gain: 0.60
-      /casing/double_hit_mix: 0.94
+      /casing/onset_s: 0.085
+      /casing/f0_hz: 240.0
+      /casing/decay_ms: 95.0
+      /casing/hardness: 0.22
+      /casing/bounce_span_s: 0.38
+      /casing/bounce_gain: 0.42
+      /casing/double_hit_mix: 0.85
       /casing/pan: 0.18
-      /casing/restitution: 0.74
-      /mix/chamber_wet: 0.26
+      /casing/restitution: 0.88
+      /mix/chamber_wet: 0.30
       /mix/stereo_width: 0.94
   - wav: "SC8.wav"
     patch: "patches/haven/shell_casing.aqua"
     duration_s: 1.70
     params:
       /casing/onset_s: 0.056
-      /casing/f0_hz: 410.0
-      /casing/decay_ms: 45.0
-      /casing/hardness: 1.00
-      /casing/bounce_span_s: 0.13
-      /casing/bounce_gain: 0.60
-      /casing/double_hit_mix: 0.42
+      /casing/f0_hz: 195.0
+      /casing/decay_ms: 120.0
+      /casing/hardness: 0.16
+      /casing/bounce_span_s: 0.68
+      /casing/bounce_gain: 0.16
+      /casing/double_hit_mix: 0.85
       /casing/pan: -0.12
-      /casing/restitution: 0.80
+      /casing/restitution: 0.96
       /mix/chamber_wet: 0.98
       /mix/stereo_width: 0.94
   - wav: "SC9.wav"
     patch: "patches/haven/shell_casing.aqua"
     duration_s: 0.93
     params:
-      /casing/onset_s: 0.096
-      /casing/f0_hz: 410.0
-      /casing/decay_ms: 92.0
-      /casing/hardness: 0.45
-      /casing/bounce_span_s: 0.16
-      /casing/bounce_gain: 0.45
-      /casing/double_hit_mix: 0.94
+      /casing/onset_s: 0.085
+      /casing/f0_hz: 240.0
+      /casing/decay_ms: 95.0
+      /casing/hardness: 0.22
+      /casing/bounce_span_s: 0.38
+      /casing/bounce_gain: 0.42
+      /casing/double_hit_mix: 0.85
       /casing/pan: 0.22
-      /casing/restitution: 0.74
-      /mix/chamber_wet: 0.26
+      /casing/restitution: 0.88
+      /mix/chamber_wet: 0.30
       /mix/stereo_width: 0.92
   - wav: "turret9.wav"
     patch: "patches/haven/actuator_ui.aqua"

@@ -100,36 +100,38 @@ with {
 // Brass/steel shell casing bounce exciter: Hertzian impact & contact pulse (linear in trig, full-spectrum).
 casing_exciter(f0, hardness, seed, trig) = imp, contact
 with {
+    h = min(1.0, max(0.0, hardness));
     n = tr.noise_s(seed);
-    dur = 0.0008 + (1.0 - min(1.0, max(0.0, hardness))) * 0.0015;
+    dur = 0.0009 + (1.0 - h) * 0.0018;
     imp = n * sq.exp_decay(dur, trig);
-    f_band = min(0.42 * ma.SR, max(420.0, f0 * 1.6 + 340.0));
-    contact = (n : fi.svf.bp(f_band, 1.15)) * sq.exp_decay(0.0018, trig) * (0.75 + 0.65 * hardness)
-            + (n : fi.svf.bp(min(0.42 * ma.SR, max(1100.0, f0 * 2.8 + 520.0)), 1.00)) * sq.exp_decay(0.0011, trig) * (0.50 + 0.55 * hardness);
+    f_band = min(0.42 * ma.SR, max(420.0, f0 * 1.6 + 340.0 + 480.0 * h));
+    contact = (n : fi.svf.bp(f_band, 1.15)) * sq.exp_decay(0.0020, trig) * (0.75 + 0.95 * h)
+            + (n : fi.svf.bp(min(0.42 * ma.SR, max(1100.0, f0 * 2.8 + 520.0 + 680.0 * h)), 1.00)) * sq.exp_decay(0.0012, trig) * (0.45 + 0.85 * h);
 };
 
-// Fixed cylindrical brass shell modal bank: hollow canister modes + damped brass wall modes
-// (Chamberlin TPT SVF with Q=8..48 and split pairs for spin beating, zero xylophone ringing).
-brass_shell_bank(pitch_hz, decay_ms, hardness, exciter) = modes :> *(0.34)
+// Fixed cylindrical brass shell modal bank: hollow canister mode + crisp split-pair brass wall modes
+// (Chamberlin TPT SVF with Q=1.45..48 and split pairs for spin beating, zero bongo thump or xylophone ringing).
+brass_shell_bank(pitch_hz, decay_ms, hardness, exciter) = modes :> *(0.72)
 with {
     f0 = max(140.0, min(2800.0, pitch_hz));
-    dscale = max(0.25, min(3.0, decay_ms / 100.0));
-    mode_ratios = (0.52, 0.88, 1.42, 2.18, 3.15);
-    splits = (1.9, 3.1, 2.4, 3.8, 2.7);
-    t60s = (0.092, 0.068, 0.048, 0.030, 0.018);
-    gains = (1.15, 1.00, 0.78, 0.50, 0.28);
+    h = min(1.0, max(0.0, hardness));
+    dscale = max(0.18, min(3.2, decay_ms / 100.0));
+    mode_ratios = (0.45, 0.80, 1.35, 2.10, 3.05);
+    splits = (1.8, 2.9, 2.4, 3.8, 2.7);
+    t60s = (0.088, 0.068, 0.048, 0.032, 0.018);
+    gains = (1.35, 0.98, 0.68, 0.42, 0.24);
     mode_pair(i) = (exciter : fi.svf.bp(fa, qa) * (g * tilt * 0.55))
                  + (exciter : fi.svf.bp(fb, qb) * (g * tilt * 0.45))
     with {
         f_base = f0 * ba.take(i + 1, mode_ratios);
         df = ba.take(i + 1, splits);
-        fa = min(0.43 * ma.SR, max(70.0, f_base));
-        fb = min(0.43 * ma.SR, max(72.0, f_base + df));
-        t60 = max(0.008, ba.take(i + 1, t60s) * dscale);
-        qa = min(48.0, max(8.0, ma.PI * fa * t60 / 6.907755));
-        qb = min(48.0, max(8.0, ma.PI * fb * t60 / 6.907755));
+        fa = min(0.43 * ma.SR, max(54.0, f_base));
+        fb = min(0.43 * ma.SR, max(56.0, f_base + df));
+        t60 = max(0.006, ba.take(i + 1, t60s) * dscale);
+        qa = min(48.0, max(1.45, ma.PI * fa * t60 / 6.907755));
+        qb = min(48.0, max(1.45, ma.PI * fb * t60 / 6.907755));
         g = ba.take(i + 1, gains);
-        tilt = pow(1.0 / (1.0 + 0.28 * i), max(0.0, 1.35 - hardness));
+        tilt = pow(1.0 / (1.0 + 0.48 * i), max(0.25, 2.35 - 2.10 * h));
     };
     modes = par(i, 5, mode_pair(i));
 };
