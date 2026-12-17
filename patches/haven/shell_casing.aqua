@@ -44,23 +44,24 @@ stage b15 at=(@/casing/onset_s + @/casing/bounce_span_s * (1.0 - pow(rest, 15.0)
 stage b16 at=(@/casing/onset_s + @/casing/bounce_span_s) trig=t0
 
 sig dmix = min(1.0, @/casing/double_hit_mix)
-sig bg = @/casing/bounce_gain * 0.18
-sig gb1 = min(1.0, bg + dmix * 0.44)
-sig gb2 = min(1.0, bg * pow(rest * 0.82, 1.0))
-sig gb3 = min(1.0, bg * pow(rest * 0.82, 2.0))
-sig gb4 = min(1.0, bg * pow(rest * 0.82, 3.0))
-sig gb5 = min(1.0, bg * pow(rest * 0.82, 4.0))
-sig gb6 = min(1.0, bg * pow(rest * 0.82, 5.0))
-sig gb7 = min(1.0, bg * pow(rest * 0.82, 6.0))
-sig gb8 = min(1.0, bg * pow(rest * 0.82, 7.0))
-sig gb9 = min(1.0, bg * pow(rest * 0.82, 8.0))
-sig gb10 = min(1.0, bg * pow(rest * 0.82, 9.0))
-sig gb11 = min(1.0, bg * pow(rest * 0.82, 10.0))
-sig gb12 = min(1.0, bg * pow(rest * 0.82, 11.0))
-sig gb13 = min(1.0, bg * pow(rest * 0.82, 12.0))
-sig gb14 = min(1.0, bg * pow(rest * 0.82, 13.0))
-sig gb15 = min(1.0, bg * pow(rest * 0.82, 14.0))
-sig gb16 = min(1.0, bg * pow(rest * 0.82, 15.0))
+sig bg = @/casing/bounce_gain * 0.32
+sig bdecay = 0.60 + 0.24 * rest
+sig gb1 = min(1.05, bg * (0.70 + 2.00 * dmix))
+sig gb2 = min(1.00, bg * pow(bdecay, 1.0))
+sig gb3 = min(1.00, bg * pow(bdecay, 2.0))
+sig gb4 = min(1.00, bg * pow(bdecay, 3.0))
+sig gb5 = min(1.00, bg * pow(bdecay, 4.0))
+sig gb6 = min(1.00, bg * pow(bdecay, 5.0))
+sig gb7 = min(1.00, bg * pow(bdecay, 6.0))
+sig gb8 = min(1.00, bg * pow(bdecay, 7.0))
+sig gb9 = min(1.00, bg * pow(bdecay, 8.0))
+sig gb10 = min(1.00, bg * pow(bdecay, 9.0))
+sig gb11 = min(1.00, bg * pow(bdecay, 10.0))
+sig gb12 = min(1.00, bg * pow(bdecay, 11.0))
+sig gb13 = min(1.00, bg * pow(bdecay, 12.0))
+sig gb14 = min(1.00, bg * pow(bdecay, 13.0))
+sig gb15 = min(1.00, bg * pow(bdecay, 14.0))
+sig gb16 = min(1.00, bg * pow(bdecay, 15.0))
 
 # Linear-amplitude bounce trains split by cylindrical tumble: warm base hits vs crisp rim hits
 sig base_train_l = b0_trig * 0.95
@@ -112,10 +113,10 @@ sig body_r = sb.safe_tanh1((deck_r * 0.25 + shell_r * 1.40 + rim_ex_r * (0.75 + 
 
 sig pan_l = 1.0 - max(0.0, @/casing/pan) * 0.45
 sig pan_r = 1.0 + min(0.0, @/casing/pan) * 0.45
-sig wet_tail = pow(max(0.0, @/mix/chamber_wet), 1.8) * 1.05
+sig wet_tail = pow(max(0.0, @/mix/chamber_wet), 1.20) * 1.32
 
 output = (body_l * pan_l, body_r * pan_r)
-    : fx.chassis_chamber(6.5, 1300.0, @/mix/chamber_wet * 0.26)
-    : fx.canyon_tail(18.0, 2.05, 460.0, 30.0, wet_tail)
+    : fx.chassis_chamber(9.5, 1400.0, @/mix/chamber_wet * 0.38)
+    : fx.canyon_tail(18.0, 0.85, 460.0, 30.0, wet_tail)
     : fx.stereo_width(@/mix/stereo_width * 0.75)
     : par(i, 2, sb.safe_limit(1.22, 0.92))
